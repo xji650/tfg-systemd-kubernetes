@@ -121,12 +121,16 @@ La implementación de `interact.py` es crucial para esta fase previa por dos raz
 
 ### 2.4 Ejecución del script
 
+#### Demo terminal 
 ```bash
-cd Setmana5_PyTorch
+cd Setmana5_PyTorch/demo-terminal
 python interact.py
 ```
 
-*(Nota: Asegúrate de copiar tu archivo `best_model.pth` elegido desde la carpeta `experiments/` a la raíz del directorio para que el script pueda cargarlo).*
+#### Demo terminal 
+[Prueba la carga de trabajo (demo de la CNN)](Setmana5-PyTorch/demo-web/demo.md)
+
+*(Nota: Asegúrate de copiar tu archivo `best_model.pth` elegido desde la carpeta `experiments/` al directorio `Setmana5-PyTorch/train/` para que el script pueda cargarlo).*
 
 ### 2.5 Ejemplo de resultados obtenidos
 

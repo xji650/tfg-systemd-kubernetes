@@ -10,7 +10,7 @@ Repositorio experimental del Trabajo de Fin de Grado de **XiaoLong Ji** (Grado e
 
 Contiene todo el entorno de pruebas: la infraestructura como código, el código de inferencia, los scripts de *benchmarking*, los datos en bruto y el análisis de resultados.
 
-* **Documentación web:** <https://xji650.github.io/tfg-systemd-kubernetes/>
+* **Documentación web:** [xji650.github.io/tfg-systemd-kubernetes](https://xji650.github.io/tfg-systemd-kubernetes/)
 * **Memoria del TFG:** repositorio [TFG-documentation](https://github.com/xji650/TFG-documentation)
 
 ## Objetivo
