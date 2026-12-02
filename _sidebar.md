@@ -9,7 +9,7 @@
   - [Protocolos de comunicación](Setmana4-protocolos-comunicacion/protocolos-comunicacion.md)
   - [Formatos de serialización](Setmana4-protocolos-comunicacion/formato-envio-datos.md)
   - [Modelo de IA (PyTorch)](Setmana5-PyTorch/ml-pytorch.md)
-  - [ >> Prueba la carga de trabajo (demo de la CNN)](Setmana5-PyTorch/demo-web/demo.md)
+  - [ >> Prueba carga de trabajo (demo CNN)](Setmana5-PyTorch/demo-web/demo.md)
   - [Instalación de K3s](Setmana6-kubernetes/setup.md)
   - [Primer despliegue en K3s](Setmana6-kubernetes/1-primer-paso/readme-test.md)
 
@@ -41,10 +41,10 @@
   - [Datos y scripts](comparative/README.md)
 
 - **> Histórico**
-  - [Entrega 1: Ansible + Systemd + Podman](https://github.com/xji650/tfg-systemd-kubernetes/blob/task-progress/entrega-1/entrega-1.md)
-  - [Entrega 2: Protocolos sobre Systemd](https://github.com/xji650/tfg-systemd-kubernetes/blob/task-progress/entrega-2/entrega-2.md)
+  - [Entrega 1: Ansible + Systemd + Podman ↗](https://github.com/xji650/tfg-systemd-kubernetes/blob/task-progress/entrega-1/entrega-1.md)
+  - [Entrega 2: Protocolos sobre Systemd ↗](https://github.com/xji650/tfg-systemd-kubernetes/blob/task-progress/entrega-2/entrega-2.md)
   - [Entrega 3: Systemd (seguimiento)](systemd/entrega-3.md)
   - [Entrega 4: Kubernetes (seguimiento)](kubernetes/entrega-4.md)
   - [Análisis intermedio: Systemd](systemd/3-benchmarks-results/benchmarks-analisis.md)
   - [Análisis intermedio: K3s](kubernetes/3-benchmarks-results/benchmarks-analisis.md)
-  - [Diario de progreso completo (rama task-progress)](https://github.com/xji650/tfg-systemd-kubernetes/tree/task-progress)
+  - [Diario de progreso (task-progress) ↗](https://github.com/xji650/tfg-systemd-kubernetes/tree/task-progress)
