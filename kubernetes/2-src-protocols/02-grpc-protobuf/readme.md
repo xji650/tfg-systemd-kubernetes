@@ -18,7 +18,7 @@ El script `master.py` actúa como cliente gRPC y distribuidor de la carga de vis
 
 * **Fase 2: Distribución del Modelo (Upload gRPC):** A diferencia de HTTP, utiliza un canal asíncrono RPC (`UploadModel`) para inyectar el archivo binario del modelo directamente en los nodos remotos a través del puerto externo `30000` del clúster K3s, superando las limitaciones estándar de tamaño de mensaje.
 
-* **Fase 3: Conversión Binaria Nativa (Zero-Copy):** En lugar de iterar iterativamente para generar largas cadenas JSON, el Master convierte el dataset completo a matrices `float32` de NumPy e inyecta los datos en crudo directamente a nivel de C mediante `particion_np.tobytes()`. Esto elimina el 100% del *overhead* de transformación de datos.
+* **Fase 3: Serialización binaria:** En lugar de convertir los tensores en cadenas JSON, el Master convierte cada partición a una matriz `float32` de NumPy y la envía como bytes (`particion_np.tobytes()`), eliminando el coste de generar y analizar texto.
 
 * **Fase 4: Inferencia y Ajuste de Ventanas TCP:** gRPC impone un límite de seguridad estricto de 4 MB por mensaje. El Master reconfigura los canales sobrescribiendo `grpc.max_send_message_length` a **200 MB**. Se lanzan los hilos paralelos y se aíslan los tiempos de RTT, generando finalmente el mosaico visual de validación (`ejemplos-predicciones-grpc.png`).
 ![Ejemplo de predicción](assets/ejemplos-predicciones-grpc.png)
@@ -38,7 +38,7 @@ Los dispositivos del clúster ejecutan Pods gestionados por Kubernetes (K3s) que
 
 * **Carga Dinámica RPC:** El método `UploadModel` recibe los bytes del modelo `.pth`, los vuelca a disco localmente y los transfiere a la VRAM/RAM de PyTorch poniéndolo en estado `model.eval()`.
 
-* **Zero-Parsing en Memoria:** Al recibir la carga de imágenes, el método `Procesar` aplica el concepto de *Zero-Parsing*. Mediante la instrucción `np.frombuffer(..., dtype=np.float32)`, el sistema operativo asigna un puntero directo a la memoria, erradicando por completo el tiempo de CPU desperdiciado en interpretar datos.
+* **Deserialización sin *parsing* de texto:** Al recibir la carga de imágenes, el método `Procesar` reconstruye el tensor directamente desde los bytes recibidos. El buffer recibido se interpreta con `np.frombuffer(..., dtype=np.float32)`, que crea una vista sin copiar los datos; a continuación se hace una copia explícita (`.copy()`) para obtener un array modificable, y `torch.tensor()` vuelve a copiar los datos al crear el tensor. Por tanto, la implementación evita el *parsing* de texto, pero **no es *zero-copy***; aplicar técnicas *zero-copy* reales se plantea como trabajo futuro.
 
 * **El Cuello de Botella Híbrido:** Como la red y el *parsing* operan en milisegundos, toda la carga recae exclusivamente en los núcleos matemáticos procesando las capas ocultas de PyTorch (`torch.no_grad()`).
 

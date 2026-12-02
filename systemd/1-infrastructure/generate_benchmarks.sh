@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # ==============================================================================
-# SCRIPT DE AUTOMATIZACIÓN: 1 DESPLIEGUE + 5 TESTS DE RED -> EXPORTACIÓN A CSV
+# SCRIPT DE AUTOMATIZACIÓN: 1 DESPLIEGUE + 2 TESTS DE RED -> EXPORTACIÓN A CSV
 # ==============================================================================
 
 BASE_DIR=$(pwd)

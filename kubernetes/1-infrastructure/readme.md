@@ -72,8 +72,8 @@ Ejecuta el aprovisionamiento de un protocolo específico (requiere inyectar `-e 
 Ejecuta una purga de infraestructura agresiva, vital para evitar **contaminación de métricas** (caché en RAM y procesos zombie) antes de pivotar entre arquitecturas:
 
 1. **Purga Lógica:** Elimina los recursos del clúster descritos en los manifiestos.
-2. **Purga de Motor:** Limpia las imágenes del registro interno usando `k3s crictl rmi`.
-3. **Hard Reboot (Opcional en transición):** Preparación del sistema operativo limpio para evitar el estrangulamiento térmico (*Thermal Throttling*) de la CPU en posteriores ejecuciones de benchmark.
+2. **Purga de Motor:** Elimina la imagen del motor `containerd` de cada Worker con `k3s ctr images rm` y borra los artefactos `.tar`.
+> El reinicio de los nodos y la pausa de enfriamiento entre sesiones no los hace `clean.yml`, sino el orquestador global `orchestrate_benchmarks.sh`.
 
 ### 2. El Pipeline de Evaluación: `generate_benchmarks.sh`
 
@@ -83,7 +83,7 @@ Script Bash avanzado que automatiza el proceso de pruebas para los diferentes pr
 2. **Medición Base (Resolución de Nodo):** Mapea dinámicamente el nombre lógico del nodo en K3s a su IP física y ejecuta `free -m` vía SSH. Esto evita las latencias del *Metrics Server* de Kubernetes y garantiza la captura del consumo **Global** (OS + K3s Overhead).
 3. **Ingeniería del Caos (Chaos Testing):** Fuerza la eliminación abrupta de un Pod (`kubectl delete pod --force`).
 4. **MTTR:** Mide matemáticamente en milisegundos el Tiempo Medio de Recuperación (*Mean Time To Recovery*) monitorizando el bucle de reconciliación hasta que el nuevo Pod pasa a estado `Ready`.
-5. **Prueba de Carga:** Ejecuta la simulación de inferencia MNIST en red y extrae los datos mediante Regex, consolidando un *Data Lake* unificado en formato CSV.
+5. **Prueba de Carga:** Ejecuta 2 veces el cliente de inferencia MNIST (`master.py`), extrae las métricas mediante expresiones regulares y añade una fila con la media de la sesión al CSV `resultados_globales.csv`.
 
 ---
 

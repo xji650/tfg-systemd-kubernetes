@@ -8,7 +8,7 @@ El sistema está diseñado bajo el paradigma de contenedores *rootless* para max
 
 * **Systemd Linger:** Se habilita la persistencia de procesos en segundo plano para el usuario del sistema (`littledragon`) ejecutando `loginctl enable-linger`. Esto garantiza que los servicios se mantengan activos tras cerrar la sesión SSH.
 * **Podman Quadlets:** Se elimina el uso tradicional de `docker-compose`. En su lugar, el estado deseado se declara mediante Quadlets, inyectando plantillas `Jinja2` directamente en `~/.config/containers/systemd/` para generar redes (`red.network`) y contenedores (`worker.container`) de forma nativa.
-* **Aislamiento y Alta Disponibilidad:** El sistema crea una red virtual dedicada (`red-interna`). Además, la unidad de Systemd aplica políticas de auto-recuperación (`Restart=always` con 3 segundos de espera) para garantizar la resiliencia del Worker ante fallos.
+* **Aislamiento y Alta Disponibilidad:** El sistema crea una red virtual dedicada (`red-interna`). Además, la unidad de Systemd aplica políticas de auto-recuperación (`Restart=always` con reinicio inmediato, `RestartSec=0`) para garantizar la resiliencia del Worker ante fallos.
 
 ## Diseño Modular y Despliegue Dinámico (Air-Gapped)
 
@@ -82,13 +82,13 @@ Ejecuta una purga de infraestructura agresiva, necesaria para garantizar un ento
 
 ### 2. El Pipeline de Evaluación: `generate_benchmarks.sh`
 
-Script Bash avanzado que automatiza proceso de pruebas para diferentes protocolos de comunicación. Realiza un ciclo continuo sobre los 3 protocolos (4 formas) implementados:
+Script Bash avanzado que automatiza proceso de pruebas para diferentes protocolos de comunicación. Realiza un ciclo continuo sobre las 4 combinaciones de protocolo y serialización implementadas (HTTP-JSON, gRPC-Protobuf, ZeroMQ-Protobuf y ZeroMQ-MessagePack):
 
 1. **Despliegue Limpio:** Ejecuta `clean.yml` y despliega el nuevo protocolo dinámicamente.
 2. **Medición Base:** Captura el $T_{deploy}$ global y el consumo de RAM/CPU en reposo.
 3. **Ingeniería del Caos (Chaos Testing):** Fuerza la caída abrupta de los contenedores (`podman kill`) en el clúster Edge.
 4. **MTTR:** Mide matemáticamente el Tiempo Medio de Recuperación (*Mean Time To Recovery*) impulsado por Systemd.
-5. **Prueba de Carga:** Ejecuta la simulación de inferencia MNIST en red y guarda los *logs* en la carpeta de resultados estructurada.
+5. **Prueba de Carga:** Ejecuta 2 veces el cliente de inferencia MNIST (`master.py`), guarda los *logs* en `3-benchmarks-results/raw_logs/` y añade una fila al CSV `resultados_globales.csv` con la media de la sesión.
 
 ---
 
