@@ -62,15 +62,15 @@ La arquitectura opera bajo una estricta separación de planos de control y de da
 
 El Master descarga el dataset MNIST y entrena una Red Neuronal Convolucional (1 Epoch). Se genera el artefacto binario `best_model.pth` garantizando un *Validation Accuracy* superior al 97%.
 
-![Ejemplos predicciones](../entrega-4/2-src-protocols/01-http-json/assets/ejemplos-predicciones-http.png)
+![Ejemplos predicciones](2-src-protocols/01-http-json/assets/ejemplos-predicciones-http.png)
 *Fig 1: Ejemplos de predicciones del modelo entrenado.*
 
 > **Certificación del Modelo (Fase de Entrenamiento)**
 > 
-> ![Curva de Aprendizaje](../entrega-4/2-src-protocols/01-http-json/assets/loss-curve.png)
+> ![Curva de Aprendizaje](2-src-protocols/01-http-json/assets/loss-curve.png)
 > *Fig 2: Caída del error de entrenamiento por lotes durante la única época de ejecución.*
 > 
-> ![Matriz de Confusión](../entrega-4/2-src-protocols/01-http-json/assets/matriz-confusion.png)
+> ![Matriz de Confusión](2-src-protocols/01-http-json/assets/matriz-confusion.png)
 > *Fig 3: Matriz de confusión resultante evaluando las imágenes de validación.*
 
 ### Fases 3 y 4: Enrutamiento Delegado (Flujo de Ida)

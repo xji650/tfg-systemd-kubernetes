@@ -48,5 +48,3 @@
   - [Entrega 3: Systemd (seguimiento)](systemd/entrega-3.md)
   - [Entrega 4: Kubernetes (seguimiento)](kubernetes/entrega-4.md)
   - [Diario de progreso (task-progress) ↗](https://github.com/xji650/tfg-systemd-kubernetes/tree/task-progress)
-
-Si encuentras algún enlace roto, dime cuál es y lo arreglaré.

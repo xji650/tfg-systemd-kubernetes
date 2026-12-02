@@ -174,7 +174,7 @@ El sistema orquestador ejecuta ahora un flujo altamente diferenciado para garant
 
 Se han realizado pruebas de estrés enviando un lote continuo de 60.000 imágenes a los nodos Edge.
 
-Para ver resultados de la comparativa de red, pulsa [aquí](/entrega-3/3-benchmarks-results/resultados-tablas.md).
+Para ver resultados de la comparativa de red, pulsa [aquí](systemd/3-benchmarks-results/resultados-tablas.md).
 
 ### Impacto del Flujo MLOps en el Despliegue ($T_{deploy}$)
 
@@ -186,11 +186,11 @@ Este aumento es totalmente esperado y responde a dos factores críticos de ingen
 
 Este incremento en el tiempo de preparación es el "coste de entrada" por migrar de una tarea de telemetría simple a un entorno de inferencia de IA real, garantizando que el sistema esté totalmente configurado para ejecutar tareas complejas con alta precisión.
 
-![Métricas Ansible](/entrega-2/assets/benckmarks-infraestructura.png)
+![Métricas Ansible](https://raw.githubusercontent.com/xji650/tfg-systemd-kubernetes/task-progress/entrega-2/assets/benckmarks-infraestructura.png)
 *Fig 4: Métricas del despliegue sin modelo IA torch.*
 
 ![Métricas Ansible IA](./assets/benckmarks-infraestructura-IA.png)
-*Fig 5: Métricas del despliegue scon modelo IA torch.*
+*Fig 5: Métricas del despliegue con modelo IA torch.*
 
 ### Resumen Visual de Rendimiento
 
