@@ -1,3 +1,5 @@
+> **Nota:** Document de seguiment intermedi del TFG. Les xifres poden correspondre a versions anteriors de l'experiment. Els resultats finals i definitius són a la memòria del TFG.
+
 # Orchestration Trade-offs in Edge Computing: systemd vs Kubernetes
 
 Edge environments challenge conventional cloud-native orchestration models due to limited resources and simplified deployment requirements. This work analyzes the trade-offs between Kubernetes and systemd as orchestration solutions for edge nodes. Using a set of representative workloads and fault-injection experiments, the study evaluates performance, resilience, and management complexity, offering design insights for selecting appropriate orchestration mechanisms in edge computing scenarios.

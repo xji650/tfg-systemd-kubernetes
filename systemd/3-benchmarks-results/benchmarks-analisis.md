@@ -1,3 +1,5 @@
+> **Nota:** Document de seguiment intermedi del TFG. Les xifres poden correspondre a versions anteriors de l'experiment. Els resultats finals i definitius són a la memòria del TFG.
+
 # Análisis de Resultados y Benchmarking
 
 Este documento consolida la evaluación técnica de las cuatro iteraciones arquitectónicas desarrolladas para el procesamiento distribuido de visión artificial en el Edge. Los datos expuestos representan la **media histórica total** de 8 pruebas de estrés (distribuidas en 2 ejecuciones completas por protocolo), extraídas automáticamente del Data Lake (`resultados_globales.csv`).
