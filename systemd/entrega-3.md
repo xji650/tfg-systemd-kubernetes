@@ -1,4 +1,4 @@
-> **Nota:** Document de seguiment intermedi del TFG. Les xifres poden correspondre a versions anteriors de l'experiment. Els resultats finals i definitius són a la memòria del TFG.
+> **Nota:** Documento de seguimiento intermedio del TFG. Las cifras pueden corresponder a versiones anteriores del experimento. Los resultados finales y definitivos están en la memoria del TFG.
 
 # Orchestration Trade-offs in Edge Computing: systemd vs Kubernetes
 
