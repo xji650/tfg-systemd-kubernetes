@@ -1,163 +1,97 @@
-# Entrega 3
+# Arquitectura nativa: Systemd + Podman (Quadlets)
 
 ![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?style=flat-square&logo=podman)
-![Systemd](https://img.shields.io/badge/Systemd-Orchestration-darkgreen?style=flat-square&logo=linux)
-![Entrega](https://img.shields.io/badge/Entrega-2-blue?style=flat-square)
+![Systemd](https://img.shields.io/badge/Systemd-Quadlets-darkgreen?style=flat-square&logo=linux)
+![Ansible](https://img.shields.io/badge/Ansible-IaC-EE0000?style=flat-square&logo=ansible)
 
-El objetivo de esta entrega consiste en hacer la comparativa de diferentes protocolos de comunicaciones en Systemd + podman para una misma tarea y obtener las metricas y números.
+Este directorio contiene la implementación de la **arquitectura nativa** del TFG: los contenedores se ejecutan con **Podman** en modo *rootless*, su ciclo de vida lo supervisa **Systemd** mediante **Quadlets**, y **Ansible** automatiza el despliegue en los nodos *Worker*.
 
-La tarea consiste en:
+Sobre esta arquitectura se evaluaron los cuatro protocolos de comunicación (HTTP-JSON, gRPC-Protobuf, ZeroMQ-Protobuf y ZeroMQ-MessagePack) ejecutando la inferencia de una CNN entrenada con MNIST en PyTorch. La comparativa final con Kubernetes (K3s) está en [`comparative/`](../comparative/05-conclusion-final.md).
 
-    Amb el datset MNIST (https://www.tensorflow.org/datasets/catalog/mnist), has de fer:
-    1. Aquest datset s'ha de separar en N parts, que s'enviaran als N nodes fills
+## Estructura del directorio
 
-    2. Els nodes fills faran una tasca sobre aquest dataset. Comença fent que la tasca sigui comptar el nombre d'imatges que li arriben al fill
+| Ruta | Contenido |
+| --- | --- |
+| `1-infrastructure/` | Playbooks de Ansible, plantillas Quadlet y script de benchmarking ([detalle](1-infrastructure/readme.md)) |
+| `2-src-protocols/` | Código del Master y del Worker para cada protocolo |
+| `3-benchmarks-results/` | CSV de resultados, tablas y gráficas ([detalle](3-benchmarks-results/readme.md)) |
+| `entrega-3.md` | Informe de seguimiento intermedio (histórico) |
 
-    3. Els nodes fills han de retornar al pare el resultat de la tasca. En aquest cas aquest nombre d'imatges
+## Infraestructura
 
-## 1. Descripción del Entorno
+* **Automatización:** Ansible (despliegue sin agentes vía SSH).
+* **Contenedores:** Podman en modo *rootless*, sin dimonio central.
+* **Supervisión:** Systemd en sesión de usuario, con *linger* activado (`loginctl enable-linger`) para que los servicios sigan activos tras cerrar la sesión SSH.
+* **Dataset:** MNIST (TensorFlow Datasets). El Master entrena el modelo y distribuye el modelo y las imágenes a los Workers.
+* **Nodos:** Workers virtualizados con Ubuntu 24.04, 2 vCPUs y 4 GB de RAM (configuración final usada en las mediciones).
 
+## Arquitectura de resiliencia
 
-## 2. Especificaciones de Infraestructura
-* **Orquestador de Despliegue:** Ansible 2.10+
-* **Gestor de Contenedores:** Podman 4.5+ (Modo Rootless)
-* **Supervisor de Servicios:** systemd (User Session)
-* **Dataset:** TensorFlow Datasets (MNIST - 60,000 imágenes de entrenamiento)
+* **Quadlet declarativo:** el contenedor y la red se definen en `worker.container` y `red.network` (plantillas Jinja2 en `1-infrastructure/templates/`), que Systemd convierte en unidades `worker.service` y `red-network.service`.
+* **Política de reinicio:** `Restart=always` con `RestartSec=0`, es decir, reinicio inmediato del contenedor si falla.
+* **Red:** red local de tipo puente (*bridge*) `red-interna`; el Worker publica el puerto `8000` en el host.
 
-## 3. Matriz de Conectividad y Puertos
-El sistema requiere la apertura de los siguientes puertos en los nodos para garantizar la comunicación entre el Nodo Pare y los Nodos Fill:
+## Puertos
 
-| Componente | Servicio | Puerto (Host) | Protocolo | Descripción |
-| :--- | :--- | :--- | :--- | :--- |
-| **SSH** | OpenSSH Server | `22` | TCP | Gestión y despliegue con Ansible |
+| Componente | Puerto | Protocolo | Uso |
+| --- | --- | --- | --- |
+| SSH | `22` | TCP | Despliegue con Ansible y medición de recursos |
+| Worker | `8000` | TCP | Recepción del modelo y de las imágenes (HTTP, gRPC o ZeroMQ según el protocolo) |
 
+## Uso
 
-## 4. Procedimiento de Instalación y Despliegue
+Todos los comandos se ejecutan desde `1-infrastructure/`.
 
-### Paso 1: Configuración de Claves SSH
-Se requiere intercambio de claves RSA para permitir la ejecución desatendida de Ansible:
+### 1. Claves SSH
+
 ```bash
 ssh-keygen -t rsa -b 4096
-ssh-copy-id -i ~/.ssh/id_rsa.pub user@<ip-nodo>
+ssh-copy-id -i ~/.ssh/id_rsa.pub <usuario>@<ip-nodo>
 ```
 
-### Paso 2: Aprovisionamiento (Ansible)
-El despliegue automatiza la habilitación de **Linger**, la creación de la red virtual Quadlet y el build local de la imagen de aplicación. 
+### 2. Contraseña de `sudo` (solo la primera vez)
 
-#### Opción A: Despliegue Estándar
-Para levantar el clúster de forma normal sin extraer métricas de infraestructura:
-
-##### **1. desplegar protocolo (http-json por defecto)**
 ```bash
-ansible-playbook -i inventory.ini playbook.yml
+echo 'ansible_become_pass: "TU_CONTRASEÑA"' > group_vars/workers.yml
 ```
 
-##### **2. desplegar un protocolo inyectando la variable**
+Este archivo está excluido del repositorio mediante `.gitignore`.
+
+### 3. Despliegue manual de un protocolo
+
 ```bash
-ansible-playbook -i inventory.ini playbook.yml -e "experimento_path=../2-src-protocols/01-http-json"
-ansible-playbook -i inventory.ini playbook.yml -e "experimento_path=../2-src-protocols/02-grpc-protobuf"
-ansible-playbook -i inventory.ini playbook.yml -e "experimento_path=../2-src-protocols/03-zeromq-protobuf"
+ansible-playbook -i inventory.ini clean.yml
 ansible-playbook -i inventory.ini playbook.yml -e "experimento_path=../2-src-protocols/04-zeromq-messagepack"
 ```
 
-#### Opción B: Despliegue con Benchmark (Extracción de Métricas)
-Para extraer los datos del Plano de Gestión ($T_{deploy}$, Consumo en Reposo, $T_{recovery}$), se ejecutará el script de automatización. Este script envuelve la ejecución de Ansible y aplica pruebas de Chaos Engineering sobre los nodos perimetrales:
-```bash
-chmod +x benchmark_infra.sh
-./benchmark_infra.sh
-```
+Después, desde el directorio del protocolo, se lanza el cliente de inferencia:
 
-### Paso 3: Ejecución del Reparto de Carga
-Desde la máquina de control, se inicia la partición y envío de datos:
 ```bash
+cd ../2-src-protocols/04-zeromq-messagepack
 python3 master.py
 ```
 
-### Opcional: Monitorización de logs
-Monitorización de Logs:
-```Bash
+### 4. Benchmark automatizado
+
+```bash
+chmod +x generate_benchmarks.sh
+./generate_benchmarks.sh
+```
+
+Para cada protocolo, el script despliega desde cero, mide el consumo en reposo, aplica `podman kill` en cada Worker para medir el tiempo de recuperación (MTTR), ejecuta el cliente 2 veces y añade una fila al CSV `3-benchmarks-results/resultados_globales.csv`.
+
+La campaña completa (Systemd y K3s, con reinicio de los nodos entre sesiones) la orquesta `orchestrate_benchmarks.sh`, en la raíz del repositorio.
+
+## Monitorización
+
+```bash
+systemctl --user status worker.service
 journalctl --user -u worker.service -f
+podman stats --no-stream
 ```
 
-## 5. Limpieza del Entorno
-Para revertir todos los cambios, eliminar imágenes construidas y redes virtuales:
+## Referencias
 
-```Bash
-ansible-playbook -i inventory.ini clean.yml -K
-```
-
-## 6. Arquitectura de Resiliencia (systemd)
-La robustez del sistema se basa en la integración nativa de Podman con systemd a través de **Quadlets** (`.container` files).
-
-* **Restart Policy:** `always` con un `RestartSec=3`. Si el proceso de cálculo satura la memoria o el contenedor falla, systemd garantiza el reinicio sin intervención manual.
-* **Network Isolation:** Cada worker se integra en una red aislada (`red.network`) definida de forma declarativa, evitando colisiones con otros servicios del host.
-* **Persistence:** El estado de los servicios se mantiene activo tras reinicios del hardware mediante la persistencia del gestor de servicios de usuario (`loginctl enable-linger`).
-
-## 7. Monitorización y Telemetría
-Para auditoría técnica de los nodos en tiempo real, se utilizan las herramientas estándar de Linux:
-
-* **Estado del Servicio:** `systemctl --user status worker.service`
-* **Logs de Aplicación:** `journalctl --user -u worker.service -f --since "1 hour ago"`
-* **Consumo de Recursos:** `podman stats`
-
-## 8. Enlaces y Referencias
-* **Dataset Source:** [TensorFlow Datasets - MNIST](https://www.tensorflow.org/datasets/catalog/mnist)
-* **Documentación Quadlet:** [Podman Quadlet Guide](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html)
-* **Ansible Systemd Module:** [Community.General.Systemd](https://docs.ansible.com/ansible/latest/collections/ansible/builtin/systemd_module.html)
-
----
-## 9. Demo
-
-### Paso 1: Mostrar que es "Declarativo" (El Blueprint)
-Antes de ejecutar nada, demuestra que estás usando systemd como un orquestador real y no lanzando contenedores a mano.
-* **En el Nodo A:**
-  ```bash
-  cat ~/.config/containers/systemd/worker.container
-  ```
-* **Qué decirle al tutor:** *"Como ves, no ejecuto comandos de Podman. Defino el estado deseado en este Quadlet, incluyendo la red virtual y las políticas de reinicio, y systemd se encarga de todo el ciclo de vida del contenedor en espacio de usuario (rootless)."*
-
-### Paso 2: Ejecutar el Sistema Distribuido (El flujo feliz)
-Aquí es donde demuestras el particionamiento del dataset.
-* **En el Nodo A (Terminal derecha):** Deja los logs del trabajador monitorizándose en tiempo real.
-  ```bash
-  journalctl --user -u worker.service -f
-  ```
-* **En el WSL (Terminal izquierda):** Ejecuta tu orquestador de datos.
-  ```bash
-  python master.py
-  ```
-* **Qué decirle al tutor:** *"Al ejecutar el maestro, vemos cómo descarga las 60.000 imágenes, calcula matemáticamente la división entre los nodos activos y despacha los paquetes. Si miramos la terminal de la derecha, vemos en tiempo real cómo el contenedor del Nodo A recibe y cuenta exactamente sus 30.000 imágenes, devolviendo un HTTP 200 OK."*
-
-### Paso 3: Demostrar la eficiencia energética (El argumento contra Kubernetes)
-Tu informe habla de un consumo de ~215 MB. Esto es una ventaja brutal frente a Kubernetes (que consume gigabytes solo para existir). Hay que mostrarlo.
-* **En el Nodo A:**
-  ```bash
-  podman stats --no-stream
-  ```
-  *(También puedes usar `systemd-cgtop` si lo prefieres).*
-* **Qué decirle al tutor:** *"Este es uno de los trade-offs principales del estudio. Al delegar la orquestación a systemd en lugar de instalar un agente pesado de Kubernetes (como Kubelet), el contenedor procesa miles de imágenes consumiendo apenas 200 MB de RAM. Casi el 100% del hardware del Edge se dedica a la carga útil, no a la gestión."*
-
-### Paso 4: La prueba del Caos (Demostrar la Resiliencia)
-Tu informe dice: *"Verificación de la auto-recuperación... ante fallos"*. Los tutores aman ver las cosas romperse y arreglarse solas. Vamos a "asesinar" a tu worker.
-* **En el Nodo A:**
-  1. Primero, mira el estado del servicio:
-     ```bash
-     systemctl --user status worker.service
-     ```
-  2. Ahora, mata el contenedor a lo bruto (simulando un fallo crítico de software o de memoria):
-     ```bash
-     podman stop worker-mnist-node-a -t 0
-     ```
-  3. Rápidamente, vuelve a mirar el estado y los logs:
-     ```bash
-     systemctl --user status worker.service
-     journalctl --user -u worker.service -n 10
-     ```
-
----
-
->TODO: Optimizar el Dockerfile usando multi-stage build para reducir el tamaño de la imagen al máximo; así el archivo .tar será mucho más ligero y se transferirá más rápido a los workers.
-
-
-Entrenamiento de un modelo IA con framework PyTorch en nodo Master y distribuir el model i el codigo de inferencia y hacerlo en cada Worker, para que worker pueda identificar contenidos de  la imagen y obtener las métricas
-https://pythonguides.com/pytorch-mnist/
+* [TensorFlow Datasets - MNIST](https://www.tensorflow.org/datasets/catalog/mnist)
+* [Podman Quadlet (podman-systemd.unit)](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html)
+* [Ansible - módulo systemd](https://docs.ansible.com/ansible/latest/collections/ansible/builtin/systemd_module.html)
