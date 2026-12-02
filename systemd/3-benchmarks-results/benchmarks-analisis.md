@@ -1,115 +1,81 @@
-# Análisis de Resultados y Benchmarking
+# Análisis de resultados por protocolo (Systemd)
 
-Este documento consolida la evaluación técnica de las cuatro iteraciones arquitectónicas desarrolladas para el procesamiento distribuido de visión artificial en el Edge. Los datos expuestos representan la **media histórica total** de 8 pruebas de estrés (distribuidas en 2 ejecuciones completas por protocolo), extraídas automáticamente del Data Lake (`resultados_globales.csv`).
+![Python](https://img.shields.io/badge/Python-pandas%20%C2%B7%20matplotlib-3776AB?style=flat-square&logo=python) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20Systemd-1f6feb?style=flat-square)
 
-## 1. Metodología de Medición y Anomalías
-Para garantizar la validez y el aislamiento de las métricas en los nodos Edge, la recolección del consumo de CPU no se realizó a nivel global del sistema operativo (OS-level), ya que esto introduciría ruido provocado por procesos en segundo plano. En su lugar, se utilizó el aislamiento a nivel de proceso mediante el identificador (PID) del contenedor Worker (`psutil.Process(os.getpid()).cpu_percent()`). Este enfoque permite medir el esfuerzo computacional exacto y exclusivo de la tarea encomendada.
+> **Datos:** Todas las cifras son la media de las **10 sesiones** registradas en `resultados_globales.csv` (en cada sesión, el cliente `master.py` se ejecuta 2 veces y envía 2.000 imágenes de MNIST, 1.000 por Worker). Coinciden con la tabla de resultados por protocolo de la memoria del TFG.
 
-### 1.1. Justificación de Métricas de Infraestructura
-Para interpretar correctamente los resultados presentados, es necesario precisar dos comportamientos observados en las métricas:
+Este documento resume la evaluación de los cuatro protocolos de comunicación sobre la plataforma nativa (Systemd + Podman rootless + Quadlets).
 
-* **Consumo de CPU (>100%):** En entornos multihilo, las lecturas de CPU representan la suma de la utilización de todos los núcleos asignados al proceso. Un valor del 99% indica que el proceso Worker está saturando los recursos de cómputo disponibles de manera efectiva. Valores ligeramente superiores al 100% son una consecuencia normal del sondeo asíncrono al consolidar hilos de ejecución paralelos, no un error de saturación.
+## 1. Metodología de medición
 
-* **Resiliencia (MTTR de ~800ms):** El *Mean Time To Recovery* mide la capacidad del orquestador (Systemd/Quadlets) para detectar la caída de un nodo y regenerar el contenedor Worker. Este promedio de ~800ms refleja el tiempo necesario para liberar los sockets TCP en el *kernel*, reinicializar el *runtime* de Python y establecer el nuevo *bind* del servicio. Este valor sub-segundo es un indicador crítico de alta disponibilidad en entornos Edge.
+Se combinan dos niveles de medición:
 
+* **Reposo (nivel de nodo):** antes de inyectar carga, el script `generate_benchmarks.sh` lee por SSH la RAM usada del nodo completo (`free -m`) y la CPU (`vmstat`). Esto refleja el coste de la plataforma (sistema operativo + Podman + servicio).
+* **Estrés (nivel de proceso):** durante la inferencia, cada Worker mide su propio proceso con `psutil.Process(os.getpid())` y devuelve RAM máxima, CPU y $T_{proc}$ al Master.
 
-## 2. Baseline: El Cuello de Botella de HTTP/REST (JSON)
+Por eso la RAM en reposo (~720 MB, nodo completo) es mayor que la RAM máxima bajo estrés (~280–330 MB, solo el proceso Worker): no son la misma medida.
 
-La implementación basada en el estándar web tradicional (HTTP/1.1 y JSON) establece la línea de referencia. 
+### 1.1. Notas para interpretar las métricas
 
-* **Cuello de Botella (CPU y RAM):** El consumo promedio de CPU en los Workers alcanza el **99.28%** y la RAM se dispara a **2597.53 MB**. La deserialización del texto plano (JSON) satura por completo los recursos limitados del nodo perimetral.
-* **Penalización de Red:** Al no soportar transmisión binaria nativa, las matrices se convierten a listas de texto, inflando el *payload* a **121.14 MB** por nodo. El tiempo de procesamiento ($T_{proc}$) de ~10.693 ms demuestra que la ineficiencia radica en el *parsing* y no en la red.
+* **CPU (>100 %):** `psutil` suma la utilización de todos los núcleos que usa el proceso. Con 2 vCPU por Worker, valores cercanos al 200 % indican que el proceso aprovecha ambos núcleos.
+* **MTTR:** tiempo desde que se fuerza la caída del servicio hasta que Systemd lo vuelve a tener activo (`RestartSec=0`). La media es de unos 450–465 ms según el protocolo, sin valores atípicos.
 
-| Métrica Consolidada | HTTP/REST (JSON) |
-| :--- | :--- |
-| **Tiempo Total Promedio** | 16.52 s |
-| **Throughput Promedio** | 3636.87 img/s |
-| **Latencia RTT Promedio** | 10800.24 ms |
-| **Tiempo $T_{proc}$ Promedio** | 10693.67 ms |
-| **Pico Máximo RAM (Worker)**| 2597.53 MB |
-| **CPU Promedio (Worker)** | 99.28 % |
-| **Datos Totales Red** | 121.14 MB por nodo |
+## 2. Tabla consolidada
 
-## 3. Evolución 1: gRPC, Protobuf y Zero-Copy
+| Protocolo | T. Total (s) | Throughput (img/s) | Éxito | RTT (ms) | $T_{proc}$ (ms) | RAM máx. (MB) | CPU (%) | Payload (MB) | MTTR (ms) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| HTTP/JSON | 0,82 | 2.451,78 | 100 % | 429,27 | 415,03 | 328,96 | 141,17 | 15,59 | 464,9 |
+| gRPC/Protobuf | 0,23 | 8.594,21 | 100 % | 223,89 | 200,66 | 309,52 | 196,66 | 2,99 | 456,0 |
+| ZeroMQ/Protobuf | 0,22 | 9.092,66 | 100 % | 216,63 | 202,14 | 277,22 | 195,47 | 2,99 | 452,1 |
+| ZeroMQ/MessagePack | 0,22 | 9.053,76 | 100 % | 215,61 | 199,55 | 284,26 | 196,59 | 2,99 | 452,1 |
 
-La migración hacia gRPC introduce la serialización binaria y la multiplexación sobre HTTP/2, resolviendo los problemas críticos del *baseline*.
+El payload es el tamaño de cada envío de 1.000 imágenes a un Worker.
 
-* **Aceleración por Copia Cero:** El $T_{proc}$ se desploma a **127.79 ms**. Al recibir datos binarios puros, el Worker utiliza punteros de memoria (`np.frombuffer`) en lugar de instanciar nuevos diccionarios.
-* **Eficiencia de Carga Útil:** El *payload* se reduce a su peso matemático puro (**89.72 MB**), ahorrando más de 31 MB de sobrecarga por envío respecto a HTTP. El Throughput global experimenta un salto generacional hasta las **~57.850 img/s**.
+## 3. Baseline: HTTP/JSON
 
-| Métrica Consolidada | gRPC (Protobuf) |
-| :--- | :--- |
-| **Tiempo Total Promedio** | 1.04 s |
-| **Throughput Promedio** | 57850.51 img/s |
-| **Latencia RTT Promedio** | 1023.90 ms |
-| **Tiempo $T_{proc}$ Promedio** | 127.79 ms |
-| **Pico Máximo RAM (Worker)**| 384.82 MB |
-| **CPU Promedio (Worker)** | 98.97 % |
-| **Datos Totales Red** | 89.72 MB por nodo |
+* **Penalización de red:** al convertir los tensores a listas de texto, cada envío ocupa **15,59 MB**, unas 5 veces más que con los formatos binarios (2,99 MB).
+* **Coste de procesamiento:** el $T_{proc}$ del Worker sube a **415 ms**, aproximadamente el doble que en el resto de configuraciones, por el *parsing* del JSON.
+* **Resultado:** es la configuración más lenta (**~2.452 img/s**).
 
-## 4. Evolución 2: ZeroMQ y Transporte TCP Crudo
+## 4. gRPC + Protobuf
 
-En esta fase, se mantiene el contrato binario de Protobuf pero se descarta el pesado motor de red de Google (HTTP/2) en favor de sockets TCP directos mediante ZeroMQ.
+* El paso a serialización binaria reduce el payload a **2,99 MB** y el $T_{proc}$ a **~201 ms**.
+* El throughput sube a **~8.594 img/s**, unas 3,5 veces el de HTTP/JSON.
+* Es la opción binaria con más RAM bajo estrés (**309,52 MB**).
 
-* **Reducción de Latencia (RTT):** Al eliminar la negociación de cabeceras de la capa de aplicación, la latencia RTT cae de ~1023 ms a **672.39 ms**. 
-* **Optimización de Infraestructura:** La huella en reposo (Idle) mejora sustancialmente, bajando el consumo base de RAM a solo **17.60 MB** (frente a los 23.85 MB de gRPC). El Throughput roza el límite físico de la red local alcanzando las **~88.430 img/s**.
+## 5. ZeroMQ + Protobuf
 
-| Métrica Consolidada | ZeroMQ (Protobuf) |
-| :--- | :--- |
-| **Tiempo Total Promedio** | 0.68 s |
-| **Throughput Promedio** | 88430.12 img/s |
-| **Latencia RTT Promedio** | 672.39 ms |
-| **Tiempo $T_{proc}$ Promedio** | 266.94 ms |
-| **Pico Máximo RAM (Worker)**| 301.05 MB |
-| **CPU Promedio (Worker)** | 98.52 % |
-| **Datos Totales Red** | 89.72 MB por nodo |
+* Se mantiene Protobuf pero se sustituye HTTP/2 por sockets ZeroMQ sobre TCP, sin broker intermedio.
+* Obtiene el throughput más alto (**~9.093 img/s**), el RTT baja a **216,63 ms** y la RAM bajo estrés a **277,22 MB**, la más baja de las cuatro.
 
-## 5. Evolución 3: MessagePack (El Límite Teórico)
+## 6. ZeroMQ + MessagePack
 
-La iteración final sustituye los contratos estrictos de Protobuf por **MessagePack**, un empaquetador binario dinámico altamente optimizado para estructuras nativas de Python.
+* Sustituye los contratos `.proto` por MessagePack, un formato binario sin esquema que trabaja directamente con estructuras de Python.
+* Rendimiento prácticamente igual que ZeroMQ + Protobuf (**9.054 frente a 9.093 img/s**, un 0,4 % menos), con el RTT y el $T_{proc}$ más bajos (**215,61 ms** y **199,55 ms**).
+* RAM bajo estrés de **284,26 MB**, en la misma franja que ZeroMQ + Protobuf.
 
-* **Máxima Eficiencia de Memoria:** Al evitar la instanciación de clases generadas por compiladores externos (`_pb2`), la huella máxima de RAM durante el estrés cae a su mínimo histórico: **209.26 MB**.
-* **Rendimiento Máximo Absoluto:** El tiempo total de procesamiento para el dataset completo cae a medio segundo (**0.54 s**). La combinación de sockets crudos (ZMQ), serialización binaria rápida (MsgPack) y Zero-Copy (NumPy) rompe la barrera de las cien mil imágenes, alcanzando un Throughput de **111.087 img/s**.
+## 7. Análisis visual
 
-| Métrica Consolidada | ZeroMQ (MessagePack) |
-| :--- | :--- |
-| **Tiempo Total Promedio** | 0.54 s |
-| **Throughput Promedio** | 111087.53 img/s |
-| **Latencia RTT Promedio** | 529.74 ms |
-| **Tiempo $T_{proc}$ Promedio** | 124.75 ms |
-| **Pico Máximo RAM (Worker)**| 209.26 MB |
-| **CPU Promedio (Worker)** | 97.78 % |
-| **Datos Totales Red** | 89.72 MB por nodo |
-
-## 6. Análisis Visual Comparativo
-
-A continuación, se presentan las métricas clave extraídas tras el procesamiento de los logs. Estas gráficas ilustran la evolución del rendimiento desde el baseline (HTTP/JSON) hasta la arquitectura optimizada (ZMQ + MessagePack).
-
-### 6.1. Throughput: Evolución por Protocolo
-*Esta gráfica demuestra la escalabilidad del sistema al eliminar el overhead de red.*
+### 7.1. Throughput por protocolo
 
 ![Gráfica de Throughput](./visualizations/graph_1_throughput.png)
 
-> **Observación:** Se aprecia un salto exponencial en el throughput al pasar de protocolos basados en texto (JSON) a binarios (Protobuf/MsgPack), alcanzando el pico de eficiencia en la cuarta iteración.
+> **Observación:** el salto principal se produce al pasar de texto (JSON) a formatos binarios. Entre las tres opciones binarias, las dos variantes de ZeroMQ superan a gRPC.
 
-### 6.2. Consumo de Memoria (RAM): Reposo vs. Estrés
-*Comparativa del footprint de memoria en el nodo Worker bajo carga máxima.*
+### 7.2. Consumo de memoria: reposo vs. estrés
 
 ![Gráfica de Consumo RAM](./visualizations/graph_2_ram_footprint.png)
 
-> **Observación:** El uso de MessagePack y la técnica Zero-Copy logran reducir la huella de memoria en más de 10 veces respecto al baseline, permitiendo ejecuciones más estables en hardware limitado.
+> **Observación:** la RAM en reposo (nodo completo) es estable entre protocolos (~720–730 MB). Bajo estrés, el proceso Worker consume entre 277 y 329 MB; las variantes de ZeroMQ son las más ligeras.
 
-### 6.3. Matriz de Trade-off (Latencia vs. Rendimiento)
-*Relación entre la latencia de red (RTT) y la capacidad de procesamiento (Throughput).*
+### 7.3. Matriz de trade-off (latencia vs. rendimiento)
 
 ![Gráfica de Trade-off](./visualizations/graph_3_scatter_tradeoff.png)
 
-> **Observación:** El cuadrante superior izquierdo (Baja latencia, Alto throughput) es dominado por ZeroMQ + MessagePack, validando la arquitectura como la solución técnica óptima para el procesamiento distribuido en el Edge.
+> **Observación:** el cuadrante de alto throughput y baja latencia lo ocupan las configuraciones con ZeroMQ.
 
-## 7. Conclusión y Trade-Offs
+## 8. Conclusión
 
-El análisis comparativo evidencia que **los estándares web tradicionales (HTTP/JSON) son inviables para el procesamiento de tensores masivos en el Edge**, generando cuellos de botella severos (hasta 2.6 GB de RAM requerida y tiempos de ~16 segundos).
-
-1. **La serialización binaria es innegociable:** El simple paso a Protobuf/gRPC redujo el tiempo total un 93%, validando la importancia del *Zero-Copy parsing*.
-2. **El coste de los estándares corporativos:** gRPC es el estándar de la industria para microservicios, pero su motor HTTP/2 añade un *overhead* medible. ZeroMQ demostró ser netamente superior en latencia de red para túneles internos.
-3. **Flexibilidad vs. Tipado:** La combinación de **ZeroMQ + MessagePack** se corona como la arquitectura óptima para este clúster. No solo multiplicó el rendimiento por 30 respecto a HTTP (pasando de 3.636 a 111.087 img/s), sino que eliminó la complejidad operativa de tener que compilar archivos `.proto`, demostrando ser la solución más rápida, ligera (209 MB de pico de RAM) y mantenible para entornos Edge dominados por Python y NumPy.
+1. **La serialización binaria marca la diferencia:** pasar de JSON a un formato binario reduce el payload de 15,59 a 2,99 MB y multiplica el throughput por ~3,5–3,7.
+2. **ZeroMQ mejora a gRPC:** al eliminar la capa HTTP/2, ambas variantes de ZeroMQ consiguen más throughput, menos RTT y menos RAM que gRPC.
+3. **Elección para la comparativa final:** ZeroMQ + MessagePack queda prácticamente empatado con ZeroMQ + Protobuf en rendimiento, pero no necesita compilar archivos `.proto`. Por esa simplicidad operativa se elige como protocolo para la comparativa Systemd vs K3s.

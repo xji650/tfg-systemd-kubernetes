@@ -1,4 +1,6 @@
-# Arquitectura de Orquestación Edge: Implementación ZeroMQ (Protobuf) con Inteligencia Artificial
+# Protocolo 3: ZeroMQ + Protobuf (Systemd)
+
+![ZeroMQ](https://img.shields.io/badge/ZeroMQ-Protobuf-DF0000?style=flat-square&logo=zeromq) ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?style=flat-square&logo=pytorch) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20Systemd-1f6feb?style=flat-square)
 
 Este directorio documenta la tercera versión de la comparativa de protocolos de red para arquitecturas distribuidas en entornos Edge Computing. Tras validar la eficiencia de la serialización binaria en la fase anterior, esta iteración abandona por completo el estándar HTTP (incluyendo HTTP/2 de gRPC) para operar directamente sobre la capa de transporte TCP mediante **ZeroMQ (ZMQ)**, logrando el máximo rendimiento y la menor latencia de red posible.
 
@@ -18,7 +20,7 @@ El script central actúa como cliente de red puro, inyectando los datos directam
 
 * **Fase 2: Distribución del Modelo (Upload ZMQ):** Instancia un `zmq.Context()` y utiliza sockets `zmq.REQ`. A diferencia de gRPC, aquí se utiliza un envío multiparte (`send_multipart`) empaquetando el identificador `b"UPLOAD"` junto con los bytes crudos del modelo para transferir el cerebro de la IA a los nodos.
 
-* **Fase 3: Conversión Binaria Nativa (Zero-Copy):** Reutilizando el contrato Protobuf (`BatchRequest`), el Master transforma las matrices `float32` de NumPy en una cadena de bytes pura (`SerializeToString()`) antes de iniciar la transmisión.
+* **Fase 3: Serialización binaria:** Reutilizando el contrato Protobuf (`BatchRequest`), el Master transforma las matrices `float32` de NumPy en una cadena de bytes (`SerializeToString()`) antes de iniciar la transmisión.
 
 * **Fase 4: Inferencia y Resiliencia TCP:** Se establecen túneles concurrentes con cada IP del clúster. Puesto que ZeroMQ no implementa *timeouts* por defecto, se inyecta la directiva `socket.setsockopt(zmq.RCVTIMEO, 300000)` para evitar cuelgues infinitos. Finalmente, se genera el mosaico visual cruzando las predicciones devueltas.
 ![Ejemplo de predicción](assets/ejemplos-predicciones-zmq.png)
@@ -40,7 +42,7 @@ Los contenedores *rootless* ejecutan un bucle de escucha asíncrono gestionado n
 
 * **Socket Bind (REP) y Enrutamiento:** El servidor mapea un socket `zmq.REP` al puerto 8000. Al recibir mensajes, lee el primer *frame* (`b"UPLOAD"` o `b"INFER"`) para enrutar la lógica internamente, eliminando el *overhead* de los servidores web tradicionales.
 * **Carga Dinámica en RAM:** Si el comando es `UPLOAD`, el Worker reconstruye el objeto `ModelRequest`, guarda el binario `.pth` y lo inyecta en la estructura neuronal de PyTorch (`model.eval()`).
-* **Zero-Parsing y Cálculo Matemático:** Al recibir el comando `INFER`, el tensor se mapea instantáneamente en memoria utilizando `np.frombuffer(..., dtype=np.float32)`. Esto permite que la CPU dedique el 100% de sus ciclos al procesamiento de la IA (`torch.no_grad()`) sin sufrir cuellos de botella por deserialización de red.
+* **Deserialización y cálculo:** Al recibir el comando `INFER`, el Worker reconstruye el tensor desde los bytes recibidos y ejecuta la inferencia con `torch.no_grad()`. El buffer recibido se interpreta con `np.frombuffer(..., dtype=np.float32)`, que crea una vista sin copiar los datos; a continuación se hace una copia explícita (`.copy()`) para obtener un array modificable, y `torch.tensor()` vuelve a copiar los datos al crear el tensor. Por tanto, la implementación evita el *parsing* de texto, pero **no es *zero-copy***; aplicar técnicas *zero-copy* reales se plantea como trabajo futuro.
 * **Telemetría Nativa:** Tras realizar la limpieza del buffer del procesador (`cpu_percent(interval=None)`), el Worker evalúa su consumo exacto de RAM y CPU y empaqueta la respuesta en la estructura `BatchResponse`.
 
 ## Protocolo: Desacoplamiento de Transporte y Serialización

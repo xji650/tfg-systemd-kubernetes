@@ -1,3 +1,9 @@
+# Flujo de despliegue (Systemd)
+
+![Diagrama](https://img.shields.io/badge/Diagrama-Mermaid-FF3670?style=flat-square&logo=mermaid) ![Ansible](https://img.shields.io/badge/Ansible-IaC-EE0000?style=flat-square&logo=ansible) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20Systemd-1f6feb?style=flat-square)
+
+Diagrama del despliegue automatizado con Ansible: desde la construcción de la imagen en el Master hasta el servicio en ejecución en cada *Worker* (Systemd).
+
 ``` mermaid
 graph LR
     %% Clases de estilo para darle un toque profesional

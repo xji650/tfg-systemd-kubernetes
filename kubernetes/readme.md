@@ -1,136 +1,98 @@
-# Guía Práctica de Despliegue y Demostración: Kubernetes (K3s)
+# Arquitectura distribuida: Kubernetes (K3s)
 
-El objetivo de este documento es detallar el procedimiento de despliegue automatizado del clúster MLOps en el Edge utilizando **K3s (Kubernetes ligero)**, así como proporcionar el guion de demostración técnica (Demo) para validar la orquestación, el particionamiento de datos y la resiliencia del sistema.
+![K3s](https://img.shields.io/badge/K3s-Kubernetes-FFC61C?style=flat-square&logo=k3s) ![Ansible](https://img.shields.io/badge/Ansible-IaC-EE0000?style=flat-square&logo=ansible) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20K3s-1f6feb?style=flat-square)
 
-La tarea principal consiste en:
+Este directorio contiene la implementación de la **arquitectura distribuida** del TFG sobre **K3s**, la distribución ligera de Kubernetes. Se ejecuta exactamente el mismo código de inferencia que en la arquitectura nativa (`systemd/`); la única diferencia en el código es el puerto de destino (`30000`, el `NodePort` del clúster, en lugar de `8000`).
 
-1. Desplegar un clúster Kubernetes mediante un patrón *Air-Gapped* usando Ansible.
-2. Entrenar un modelo fundacional IA (PyTorch) en el nodo Master.
-3. Distribuir el dataset MNIST en N partes hacia los Pods de inferencia (Workers) evaluando diferentes protocolos de red.
-4. Retornar las métricas y predicciones al Master de forma directa.
+La comparativa final con Systemd está en [`comparative/`](../comparative/05-conclusion-final.md).
 
----
+## Estructura del directorio
 
-## 1. Especificaciones de Infraestructura
+| Ruta | Contenido |
+| --- | --- |
+| `1-infrastructure/` | Playbooks de Ansible, manifiesto de Kubernetes y script de benchmarking ([detalle](1-infrastructure/readme.md)) |
+| `2-src-protocols/` | Código del Master y del Worker para cada protocolo |
+| `3-benchmarks-results/` | CSV de resultados, tablas y gráficas ([detalle](3-benchmarks-results/readme.md)) |
+| `entrega-4.md` | Informe de seguimiento intermedio (histórico) |
 
-* **Plano de Automatización:** Ansible 2.10+
-* **Plano de Control (Orquestador):** Kubernetes API (K3s Server)
-* **Gestor de Contenedores:** containerd (K3s Agent)
-* **Red Virtual:** Flannel CNI
-* **Dataset:** TensorFlow Datasets (MNIST - 60,000 imágenes)
+## Infraestructura
 
-## 2. Matriz de Conectividad y Puertos
+* **Automatización:** Ansible (construcción de la imagen y distribución *Air-Gapped*).
+* **Orquestador:** K3s (servidor en el nodo de control, agente en cada Worker).
+* **Motor de contenedores:** `containerd`, integrado en K3s.
+* **Red del clúster:** Flannel (CNI por defecto de K3s) con encapsulamiento VXLAN.
+* **Nodos:** Workers virtualizados con Ubuntu 24.04, 2 vCPUs y 4 GB de RAM (con 2 GB, K3s fallaba por falta de memoria).
 
-El sistema requiere la apertura de los siguientes puertos para garantizar la orquestación y el flujo de datos:
+## Despliegue
 
-| Componente | Puerto | Protocolo | Descripción |
+El manifiesto `1-infrastructure/k8s-manifests/worker-app.yaml` define:
+
+* Un **`DaemonSet`** `worker-mnist`, que ejecuta exactamente un Pod de inferencia en cada Worker (se excluyen los nodos de control mediante `nodeAffinity`). La imagen se carga localmente (`imagePullPolicy: Never`).
+* Un **`Service` de tipo `NodePort`** que expone el puerto `8000` de los Pods en el puerto `30000` de cada nodo.
+
+Si un Pod se elimina, el controlador del `DaemonSet` crea un Pod sustituto en el mismo nodo.
+
+## Puertos
+
+| Componente | Puerto | Protocolo | Uso |
 | --- | --- | --- | --- |
-| **SSH** | `22` | TCP | Aprovisionamiento con Ansible (Host) |
-| **K3s API** | `6443` | TCP | Plano de control de Kubernetes (Master) |
-| **Kubelet** | `10250` | TCP | Métricas y logs de los nodos (Workers) |
-| **NodePort** | `30000` | TCP | Balanceador de carga para ingesta de datos IA |
+| SSH | `22` | TCP | Distribución de la imagen y medición de recursos |
+| K3s API | `6443` | TCP | Plano de control |
+| Kubelet | `10250` | TCP | Métricas y logs de los nodos |
+| NodePort | `30000` | TCP | Entrada del tráfico de inferencia desde el Master |
 
----
+## Uso
 
-## 3. Procedimiento de Aprovisionamiento (Ansible)
+Todos los comandos se ejecutan desde `1-infrastructure/`.
 
-### Paso 1: Configuración de Claves SSH
+### 1. Requisitos previos
 
-Intercambio de claves para permitir la ejecución desatendida:
+* Clúster K3s operativo (`kubectl get nodes` muestra los Workers en estado `Ready`).
+* Claves SSH del Master copiadas a los Workers.
+* Contraseña de `sudo` en `group_vars/workers.yml` (excluido del repositorio mediante `.gitignore`):
 
 ```bash
-ssh-keygen -t rsa -b 4096
-ssh-copy-id -i ~/.ssh/id_rsa.pub user@<ip-nodo>
+echo 'ansible_become_pass: "TU_CONTRASEÑA"' > group_vars/workers.yml
 ```
 
-### Paso 2: Despliegue Air-Gapped y Orquestación
-
-El playbook automatiza la copia de la imagen `.tar`, la carga en el motor `containerd` y la aplicación de los manifiestos YAML contra la API del clúster.
-
-Para desplegar un protocolo de comunicación específico inyectando la variable:
+### 2. Despliegue manual de un protocolo
 
 ```bash
-ansible-playbook -i inventory.ini playbook-k8s.yml -e "experimento_path=../2-src-protocols/01-http-json"
-ansible-playbook -i inventory.ini playbook-k8s.yml -e "experimento_path=../2-src-protocols/02-grpc-protobuf"
-ansible-playbook -i inventory.ini playbook-k8s.yml -e "experimento_path=../2-src-protocols/03-zeromq-protobuf"
-ansible-playbook -i inventory.ini playbook-k8s.yml -e "experimento_path=../2-src-protocols/04-zeromq-messagepack"
+ansible-playbook -i inventory.ini clean.yml
+ansible-playbook -i inventory.ini playbook.yml -e "experimento_path=../2-src-protocols/04-zeromq-messagepack"
+kubectl get pods -l app=worker-mnist -o wide
 ```
 
-### Paso 3: Ejecución del Reparto de Carga (MLOps)
+El playbook construye la imagen en el Master, la empaqueta en un `.tar`, la importa en `containerd` de cada Worker (`k3s ctr images import`) y aplica el manifiesto con `kubectl apply`.
 
-Desde la máquina Master, se inicia el entrenamiento y el envío de datos a través del `Service NodePort`:
+Después, desde el directorio del protocolo, se lanza el cliente de inferencia:
 
 ```bash
+cd ../2-src-protocols/04-zeromq-messagepack
 python3 master.py
 ```
 
-## 4. Arquitectura de Resiliencia (Kubernetes)
+### 3. Benchmark automatizado
 
-La robustez del sistema ahora está gestionada globalmente por el plano de control:
-
-* **Reconciliation Loop:** El estado deseado se define mediante un `Deployment`. Si un Pod falla o es eliminado, el *ReplicaSet* solicita inmediatamente al *Scheduler* la creación de uno nuevo.
-* **Network Abstraction:** Los pods se comunican a través de un `Service` abstracto, haciendo que el script Master sea agnóstico a las caídas o cambios de IP de los contenedores físicos.
----
-
-## 5. Guion de Demostración Técnica (Defensa del TFG)
-
-Este apartado detalla los pasos para demostrar en directo al tribunal las capacidades arquitectónicas del sistema.
-
-### Paso 1: Mostrar el Paradigma Declarativo (El Blueprint)
-
-Antes de ejecutar la inferencia, demuestra cómo se orquesta la aplicación.
-
-* **En el Nodo Master:**
 ```bash
-cat worker-deployment.yaml
+chmod +x generate_benchmarks.sh
+./generate_benchmarks.sh
 ```
 
+Para cada protocolo, el script despliega desde cero, mide el consumo en reposo de cada Worker vía SSH, elimina el Pod de cada nodo (`kubectl delete pod --force --grace-period=0`) y mide el tiempo hasta que el Pod sustituto alcanza la condición `Ready` (MTTR). Después ejecuta el cliente 2 veces y añade una fila al CSV `3-benchmarks-results/resultados_globales.csv`.
 
-* **Qué decirle al tribunal:** *"A diferencia de la gestión imperativa inicial, aquí no ejecutamos contenedores directamente. Hemos declarado el estado deseado en este manifiesto (X réplicas, imagen, puertos). Ansible simplemente inyectó este manifiesto, y es la API de Kubernetes la que ha asumido el control de desplegarlos."*
+La campaña completa (Systemd y K3s, con reinicio de los nodos entre sesiones) la orquesta `orchestrate_benchmarks.sh`, en la raíz del repositorio.
 
-### Paso 2: Ejecutar el Sistema Distribuido (Flujo MLOps)
+## Monitorización
 
-Demuestra el balanceo de carga y el procesamiento de la IA.
-
-* **En el Master (Terminal 1 - Logs):**
 ```bash
+kubectl get pods -l app=worker-mnist -w
 kubectl logs -l app=worker-mnist -f
+kubectl top nodes        # requiere metrics-server
 ```
 
+## Referencias
 
-* **En el Master (Terminal 2 - Ejecución):**
-```bash
-python master.py
-```
-
-
-* **Qué decirle al tribunal:** *"Al lanzar el script Master, la red neuronal fundacional se empaqueta junto con el dataset. El tráfico no va a las IPs físicas, sino al 'Service NodePort' de Kubernetes. En los logs (Terminal 1) podemos observar cómo el clúster balancea la carga de inferencia dinámicamente entre los diferentes Pods perimetrales."*
-
-### Paso 3: Evidenciar el "Impuesto Arquitectónico" (El Trade-off)
-
-Demuestra empíricamente el coste de usar Kubernetes frente a Systemd.
-
-* **En el Master:**
-```bash
-kubectl top nodes
-```
-
-
-*(O ejecuta `free -m` en un Worker)*
-* **Qué decirle al tribunal:** *"Este es el núcleo de la investigación. Mientras que Systemd gestionaba esta misma tarea consumiendo apenas 200 MB, aquí podemos ver que los nodos presentan una huella de memoria superior a los 850 MB. Este 'impuesto arquitectónico' es el coste de mantener el plano de control y la red virtual (Flannel) de Kubernetes activos en el Edge. Por esto mismo, el uso de serialización binaria ultraligera (MessagePack) fue vital para evitar el colapso del nodo."*
-
-### Paso 4: Pruebas de Caos / Chaos Engineering (La Resiliencia)
-
-Demuestra la principal ventaja de Kubernetes: la auto-recuperación global.
-
-* **En el Master (Terminal 1 - Monitorización continua):**
-```bash
-kubectl get pods -w
-```
-
-* **En el Master (Terminal 2 - Inyección del fallo):** Simulamos una caída crítica borrando un pod a la fuerza.
-```bash
-kubectl delete pod <nombre-del-pod>
-```
-
-* **Qué decirle al tribunal:** *"Si simulamos un fallo fatal destruyendo un proceso, observamos en el monitor que Kubernetes no requiere intervención de Ansible. El bucle de reconciliación detecta la anomalía en el estado declarado y levanta una nueva réplica instantáneamente para garantizar la alta disponibilidad del servicio."*
+* [K3s - Lightweight Kubernetes](https://docs.k3s.io/)
+* [K3s - Basic Network Options](https://docs.k3s.io/networking/basic-network-options)
+* [Kubernetes - DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/)

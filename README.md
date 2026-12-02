@@ -1,98 +1,104 @@
-# [Orchestration Trade-offs in Edge Computing: systemd vs Kubernetes](https://xji650.github.io/tfg-systemd-kubernetes/#/)
+# Orchestration Trade-offs in Edge Computing: systemd vs Kubernetes
 
-Trabajo de Fin de Grado centrado en el análisis comparativo de mecanismos de orquestación para entornos edge.
+![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?style=flat-square&logo=podman)
+![Systemd](https://img.shields.io/badge/Systemd-Quadlets-darkgreen?style=flat-square&logo=linux)
+![K3s](https://img.shields.io/badge/K3s-Kubernetes-FFC61C?style=flat-square&logo=k3s)
+![Ansible](https://img.shields.io/badge/Ansible-IaC-EE0000?style=flat-square&logo=ansible)
+![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?style=flat-square&logo=pytorch)
 
-## Descripción
+Repositorio experimental del Trabajo de Fin de Grado de **XiaoLong Ji** (Grado en Ingeniería Informática, Escola Politècnica Superior, Universitat de Lleida), dirigido por **Oriol Agost Batalla** y **Jordi Mateo Fornés**.
 
-Este repositorio contiene la documentación técnica del proyecto de fin de grado, que evalúa los trade-offs entre Kubernetes y systemd como soluciones de orquestación para nodos edge.
+Contiene todo el entorno de pruebas: la infraestructura como código, el código de inferencia, los scripts de *benchmarking*, los datos en bruto y el análisis de resultados.
 
-Los entornos edge presentan desafíos específicos: recursos computacionales limitados, requisitos de despliegue simplificado y necesidad de baja latencia. Este estudio analiza ambas tecnologías mediante experimentos controlados que miden:
+* **Documentación web:** [xji650.github.io/tfg-systemd-kubernetes](https://xji650.github.io/tfg-systemd-kubernetes/)
+* **Memoria del TFG:** repositorio [TFG-documentation](https://github.com/xji650/TFG-documentation)
 
-- **Rendimiento**: Consumo de CPU, memoria y tiempo de arranque de servicios
-- **Resiliencia**: Comportamiento ante fallos de red, reinicios de contenedores y saturación de recursos
-- **Complejidad de gestión**: Curva de aprendizaje, mantenimiento operativo y automatización
-- **Facilidad de despliegue**: Configuración inicial y requisitos de infraestructura
+## Objetivo
 
-## Estructura de la documentación
+Los dispositivos Edge disponen de recursos muy limitados, y los orquestadores de contenedores reservan una parte de ellos de forma permanente. Este trabajo cuantifica el sobrecoste de **Kubernetes (K3s)** frente a una arquitectura nativa basada en **Systemd + Podman (Quadlets) + Ansible**, ejecutando la inferencia de una red neuronal convolucional (CNN) entrenada con MNIST en PyTorch.
 
-```
-Project-TFG/
-├── index.html                   # Punto de entrada de Docsify
-├── _sidebar.md                  # Navegación lateral
-├── systemd/                     # Comparativo protocolos Systemd + Podman
-├── kubernetes/                  # Comparativa protocolos Kubernetes
-└── comparative/                 # Análisis comparativo Systemd y Kubernetes
-```
+Se evalúan tres aspectos:
 
-## Navegación
-
-| Sección | Contenido |
-|---------|-----------|
-| Systemd | Orquestación con unidades .service y .pod (Quadlets) |
-| Kubernetes | Despliegue de clúster ligero con K3s y manifiestos YAML |
-| Entregas | Resultados de experimentos: HTTP, gRPC, ZeroMQ y análisis comparativo Systemd y Kubernetes |
-
-## Visualización de la documentación
-
-### 1. En Localhost (Dev)
-
-```bash
-docsify serve .
-```
-Accede en: http://localhost:3000
-
-### 2. En el navegador (Prod)
-
-Acceder en: https://xji650.github.io/tfg-systemd-kubernetes/#/
-
----
-
-### Requisitos
-
-- Node.js >= 14
-- Navegador moderno (Chrome, Firefox, Edge, Safari)
-
-## Metodología de experimentación
-
-Los experimentos se diseñaron para simular escenarios edge realistas:
-
-1. **Cargas de trabajo representativas**: Servicios HTTP, gRPC y ZeroMQ
-2. **Inyección de fallos**: Cortes de red, reinicios de contenedores, saturación de CPU/memoria
-3. **Métricas evaluadas**:
-   - Tiempo de recuperación ante fallos
-   - Overhead de recursos en estado estable
-   - Complejidad de configuración (archivos y líneas de código necesarias)
+* **Consumo de recursos** en reposo (RAM y CPU) y tiempo de despliegue.
+* **Rendimiento de red** (*throughput*, latencia) con cuatro combinaciones de protocolo y serialización: HTTP-JSON, gRPC-Protobuf, ZeroMQ-Protobuf y ZeroMQ-MessagePack.
+* **Resiliencia**: tiempo de recuperación (MTTR) tras eliminar abruptamente el contenedor (`podman kill`) o el Pod (`kubectl delete pod --force`).
 
 ## Resultados principales
 
-- **systemd + Quadlets**: Adecuado para nodos edge con pocos servicios (1-3), mínimo consumo de recursos base y integración nativa con el sistema operativo.
+Comparativa final con ZeroMQ-MessagePack (medias de 10 sesiones):
 
-- **Kubernetes (K3s)**: Recomendable cuando se requiere escalado automático, gestión centralizada de múltiples nodos o integración con ecosistema cloud-native.
+| Métrica | Systemd | K3s | Diferencia |
+| --- | --- | --- | --- |
+| RAM en reposo | 722,5 MB | 834,4 MB | +15 % con K3s |
+| *Throughput* | 9.054 img/s | 6.269 img/s | −31 % con K3s |
+| MTTR | 452 ms | 1.487 ms | ×3,3 con K3s |
+| Despliegue | 218,7 s | 145,2 s | K3s más rápido |
 
-- **Trade-off identificado**: La mayor automatización y abstracción de Kubernetes implica un consumo de recursos base superior, lo que puede ser limitante en hardware edge muy restringido.
+*El MTTR de K3s excluye una sesión anómala, que se analiza por separado.* Análisis completo: [`comparative/05-conclusion-final.md`](comparative/05-conclusion-final.md).
 
-Consultar los informes detallados en las carpetas `entrega-1/` y `entrega-2/`.
+**Conclusión:** Systemd es la opción más eficiente de las evaluadas para nodos Edge aislados con recursos limitados. K3s puede justificar su sobrecoste en flotas distribuidas que priorizan la gestión declarativa y centralizada.
 
-## Tecnologías utilizadas
+## Estructura del repositorio
 
-| Herramienta | Propósito |
-|-------------|-----------|
-| Podman | Gestión de contenedores sin root ni daemon |
-| systemd | Orquestación nativa en Linux con soporte para Quadlets |
-| K3s | Distribución ligera de Kubernetes optimizada para edge |
-| Ansible | Automatización de despliegues y configuración de nodos |
-| Docsify | Generación de documentación estática basada en Markdown |
+```text
+├── orchestrate_benchmarks.sh   # Orquestador global: campaña completa Systemd → K3s
+├── requirements.txt            # Dependencias de Python
+├── systemd/                    # Arquitectura nativa (Podman + Quadlets + Ansible)
+│   ├── 1-infrastructure/       #   Playbooks, plantillas Quadlet y script de benchmark
+│   ├── 2-src-protocols/        #   Master y Worker para cada protocolo
+│   └── 3-benchmarks-results/   #   Logs en bruto, CSV, tablas y gráficas
+├── kubernetes/                 # Arquitectura distribuida (K3s)
+│   ├── 1-infrastructure/       #   Playbooks, manifiesto (DaemonSet + NodePort) y script de benchmark
+│   ├── 2-src-protocols/        #   Mismo código que systemd/ (solo cambia el puerto)
+│   └── 3-benchmarks-results/
+├── comparative/                # Comparativa final Systemd vs K3s
+├── Setmana0-…/ … Setmana6-…/   # Guías conceptuales y de configuración
+├── index.html, _sidebar.md     # Web de documentación (Docsify)
+└── LICENSE
+```
+
+## Entorno experimental
+
+* **Master:** WSL2 (Ubuntu 22.04) sobre un portátil Intel Core i9-14900HX. Entrena el modelo y lanza las pruebas.
+* **Workers:** 2 máquinas virtuales VMware con Ubuntu 24.04, 2 vCPUs, 4 GB de RAM y 35 GB de disco.
+* **Software:** Podman 4.9.3, Systemd 255, K3s v1.35.4+k3s1 (Flannel VXLAN), Ansible 2.17.
+
+## Reproducir el experimento
+
+1. Prepara los nodos siguiendo las guías `Setmana0` (máquinas virtuales y SSH) y `Setmana6` (clúster K3s).
+2. Instala las dependencias en el Master:
+   ```bash
+   python3 -m venv .venv && source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+3. Ajusta las IP de los Workers en los `inventory.ini` y crea `group_vars/workers.yml` con la contraseña de `sudo` (excluido del repositorio):
+   ```bash
+   echo 'ansible_become_pass: "TU_CONTRASEÑA"' > systemd/1-infrastructure/group_vars/workers.yml
+   cp systemd/1-infrastructure/group_vars/workers.yml kubernetes/1-infrastructure/group_vars/
+   ```
+4. Lanza la campaña completa:
+   ```bash
+   ./orchestrate_benchmarks.sh
+   ```
+   En cada iteración, el orquestador reinicia los nodos y espera su estabilización. Después, para cada protocolo, despliega desde cero, mide el consumo en reposo, inyecta fallos para medir el MTTR, ejecuta el cliente 2 veces (2.000 imágenes de MNIST por ejecución, 1.000 por Worker) y añade una fila al CSV. Al final regenera las gráficas de `comparative/`. Cada ejecución del orquestador hace 2 iteraciones por plataforma (`ITERACIONES_MAESTRAS`); los resultados de la memoria corresponden a 10 sesiones.
+
+También se puede ejecutar cada plataforma por separado: ver [`systemd/`](systemd/readme.md) y [`kubernetes/`](kubernetes/readme.md).
+
+## Versiones e historial
+
+* **Etiqueta `v1.0-tfg`:** versión exacta del código con la que se obtuvieron los resultados de la memoria.
+* **Rama `task-progress`** (etiqueta `v0.1-progress`): diario de progreso con las entregas intermedias. Sus cifras corresponden a versiones anteriores del experimento.
+
+## Ver la documentación en local
+
+```bash
+npm i -g docsify-cli
+docsify serve .
+```
+
+Se abre en <http://localhost:3000>.
 
 ## Licencia
 
-Este proyecto utiliza un modelo de licencias dual:
-
-- **Código y scripts** (Ansible, Kubernetes, systemd, shell): [MIT License](LICENSE)
-- **Documentación y textos** (.md, README, informes): [CC BY-SA 4.0](LICENSE)
-
-Este proyecto se publica con fines académicos. Consulte el archivo LICENSE para más detalles.
-
----
-
-Documentación generada con [Docsify](https://docsify.js.org/).  
-Repositorio: [Github](https://github.com/xji650/tfg-systemd-kubernetes)
+* **Código y scripts** (Ansible, manifiestos, unidades de Systemd, scripts): [MIT](LICENSE)
+* **Documentación** (archivos Markdown): [CC BY-SA 4.0](LICENSE)

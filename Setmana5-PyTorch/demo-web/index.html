@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo: reconocimiento de dígitos (CNN del TFG)</title>
+  <style>
+    :root {
+      --bg: #f7f7f5; --card: #ffffff; --text: #1f2328; --muted: #5f6670;
+      --accent: #42b983; --bar: #d8dde3; --border: #e3e6ea;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #17191c; --card: #1f2226; --text: #e6e6e6; --muted: #9aa1a9;
+              --bar: #3a3f45; --border: #2f3338; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: var(--bg); color: var(--text); line-height: 1.5; }
+    main { max-width: 860px; margin: 0 auto; padding: 32px 20px 48px; }
+    h1 { font-size: 1.6rem; margin: 0 0 6px; }
+    p.lead { color: var(--muted); margin: 0 0 24px; }
+    a { color: var(--accent); }
+    .grid { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: start; }
+    @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    #pad { display: block; width: 280px; height: 280px; background: #000; border-radius: 8px;
+           touch-action: none; cursor: crosshair; }
+    .buttons { display: flex; gap: 8px; margin-top: 12px; }
+    button { flex: 1; font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+             background: var(--card); color: var(--text); cursor: pointer; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button:disabled { opacity: .5; cursor: default; }
+    .hint { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+    .result { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+    .digit { font-size: 3.4rem; font-weight: 700; width: 72px; text-align: center; }
+    .conf { color: var(--muted); }
+    .bars { display: grid; gap: 5px; }
+    .row { display: grid; grid-template-columns: 16px 1fr 64px; white-space: nowrap; gap: 8px; align-items: center;
+           font-variant-numeric: tabular-nums; font-size: .9rem; }
+    .track { height: 12px; background: var(--bar); border-radius: 6px; overflow: hidden; }
+    .fill { height: 100%; width: 0; background: var(--muted); border-radius: 6px; transition: width .2s; }
+    .row.top .fill { background: var(--accent); }
+    .row .pct { text-align: right; color: var(--muted); }
+    .seen { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-size: .85rem; color: var(--muted); }
+    #preview { width: 84px; height: 84px; image-rendering: pixelated; background: #000; border-radius: 4px; }
+    .about { margin-top: 24px; font-size: .9rem; color: var(--muted); }
+    .about li { margin-bottom: 4px; }
+    #status { font-size: .85rem; color: var(--muted); }
+    /* Integrada en la web de Docsify (dentro de un iframe): sin título ni enlace de vuelta */
+    body.embedded { background: transparent; }
+    body.embedded main { padding: 4px 2px 16px; max-width: none; }
+    body.embedded h1, body.embedded .back { display: none; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Prueba el modelo de IA del TFG</h1>
+  <p class="lead">Dibuja un dígito del 0 al 9. La red neuronal convolucional que usan los <em>Workers</em> del
+    experimento lo clasifica directamente en tu navegador, sin enviar nada a ningún servidor.</p>
+
+  <div class="grid">
+    <div class="card" style="width: 318px; max-width: 100%;">
+      <canvas id="pad" width="280" height="280" aria-label="Lienzo para dibujar un dígito"></canvas>
+      <div class="buttons">
+        <button id="clear">Borrar</button>
+        <button id="classify" class="primary" disabled>Clasificar</button>
+      </div>
+      <div class="hint">Dibuja un solo dígito, grande y centrado. Se clasifica al soltar el trazo.</div>
+    </div>
+
+    <div class="card">
+      <div class="result">
+        <div class="digit" id="digit">–</div>
+        <div>
+          <div id="label">Dibuja un dígito</div>
+          <div class="conf" id="conf"></div>
+        </div>
+      </div>
+      <div class="bars" id="bars"></div>
+      <div class="seen">
+        <canvas id="preview" width="28" height="28" aria-label="Imagen de 28×28 que recibe el modelo"></canvas>
+        <div>Lo que «ve» el modelo: tu dibujo reducido a 28×28 píxeles y centrado, igual que las imágenes de MNIST.</div>
+      </div>
+      <div id="status">Cargando el modelo…</div>
+    </div>
+  </div>
+
+  <div class="about">
+    <strong>Sobre el modelo</strong>
+    <ul>
+      <li>Misma CNN que en el experimento: dos capas convolucionales (32 y 64 filtros) y dos capas densas.</li>
+      <li>Entrenada con PyTorch sobre MNIST durante 1 época; exactitud cercana al 98 %.</li>
+      <li>Convertida a ONNX y ejecutada con ONNX Runtime Web (WebAssembly).</li>
+      <li>MNIST son dígitos escritos a mano y escaneados: con trazos muy distintos (muy finos, inclinados o descentrados) el modelo puede fallar.</li>
+    </ul>
+    <a class="back" href="../../#/">← Volver a la documentación</a>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script>
+(() => {
+  if (window.self !== window.top) document.body.classList.add('embedded');
+  const MEAN = 0.1307, STD = 0.3081;
+  const pad = document.getElementById('pad');
+  const ctx = pad.getContext('2d');
+  const preview = document.getElementById('preview');
+  const pctx = preview.getContext('2d');
+  const btnClassify = document.getElementById('classify');
+  const statusEl = document.getElementById('status');
+  let session = null, drawing = false, hasInk = false, last = null;
+
+  // --- Barras de probabilidad ---
+  const bars = document.getElementById('bars');
+  const rows = [];
+  for (let d = 0; d < 10; d++) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<span>${d}</span><div class="track"><div class="fill"></div></div><span class="pct">–</span>`;
+    bars.appendChild(row);
+    rows.push(row);
+  }
+
+  // --- Lienzo ---
+  function resetPad() {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, pad.width, pad.height);
+    pctx.fillStyle = '#000';
+    pctx.fillRect(0, 0, 28, 28);
+    hasInk = false;
+    btnClassify.disabled = true;
+    document.getElementById('digit').textContent = '–';
+    document.getElementById('label').textContent = 'Dibuja un dígito';
+    document.getElementById('conf').textContent = '';
+    rows.forEach(r => { r.classList.remove('top'); r.querySelector('.fill').style.width = '0';
+                        r.querySelector('.pct').textContent = '–'; });
+  }
+  function pos(e) {
+    const r = pad.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * pad.width / r.width, y: (e.clientY - r.top) * pad.height / r.height };
+  }
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  pad.addEventListener('pointerdown', e => {
+    drawing = true; last = pos(e); pad.setPointerCapture(e.pointerId);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(last.x, last.y, 9, 0, Math.PI * 2); ctx.fill();
+    hasInk = true;
+  });
+  pad.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    const p = pos(e);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 18;
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    last = p;
+  });
+  const stop = () => {
+    if (!drawing) return;
+    drawing = false;
+    btnClassify.disabled = !(hasInk && session);
+    if (hasInk && session) classify();
+  };
+  pad.addEventListener('pointerup', stop);
+  pad.addEventListener('pointercancel', stop);
+  document.getElementById('clear').addEventListener('click', resetPad);
+  btnClassify.addEventListener('click', classify);
+
+  // --- Preprocesado al estilo MNIST: recorte, escalado a 20×20 y centrado por centro de masa ---
+  function preprocess() {
+    const { width: W, height: H } = pad;
+    const src = ctx.getImageData(0, 0, W, H).data;
+    let minX = W, minY = H, maxX = -1, maxY = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (src[(y * W + x) * 4] > 30) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+    if (maxX < 0) return null;
+    const bw = maxX - minX + 1, bh = maxY - minY + 1;
+    const scale = 20 / Math.max(bw, bh);
+    const sw = Math.max(1, Math.round(bw * scale)), sh = Math.max(1, Math.round(bh * scale));
+
+    const tmp = document.createElement('canvas');
+    tmp.width = 28; tmp.height = 28;
+    const t = tmp.getContext('2d');
+    t.fillStyle = '#000'; t.fillRect(0, 0, 28, 28);
+    t.imageSmoothingEnabled = true; t.imageSmoothingQuality = 'high';
+    t.drawImage(pad, minX, minY, bw, bh, Math.floor((28 - sw) / 2), Math.floor((28 - sh) / 2), sw, sh);
+    const small = t.getImageData(0, 0, 28, 28).data;
+
+    let gray = new Float32Array(784), mass = 0, cx = 0, cy = 0;
+    for (let i = 0; i < 784; i++) {
+      const v = small[i * 4] / 255;
+      gray[i] = v; mass += v; cx += v * (i % 28); cy += v * Math.floor(i / 28);
+    }
+    const dx = Math.round(14 - cx / mass), dy = Math.round(14 - cy / mass);
+    const shifted = new Float32Array(784);
+    for (let y = 0; y < 28; y++) for (let x = 0; x < 28; x++) {
+      const sx = x - dx, sy = y - dy;
+      if (sx >= 0 && sx < 28 && sy >= 0 && sy < 28) shifted[y * 28 + x] = gray[sy * 28 + sx];
+    }
+
+    const img = pctx.createImageData(28, 28);
+    const input = new Float32Array(784);
+    for (let i = 0; i < 784; i++) {
+      const v = Math.round(shifted[i] * 255);
+      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
+      input[i] = (shifted[i] - MEAN) / STD;
+    }
+    pctx.putImageData(img, 0, 0);
+    return input;
+  }
+
+  async function classify() {
+    if (!session || !hasInk) return;
+    const input = preprocess();
+    if (!input) return;
+    const t0 = performance.now();
+    const out = await session.run({ input: new ort.Tensor('float32', input, [1, 1, 28, 28]) });
+    const ms = performance.now() - t0;
+    const logits = out.logits.data;
+    const max = Math.max(...logits);
+    const exps = Array.from(logits, v => Math.exp(v - max));
+    const sum = exps.reduce((a, b) => a + b, 0);
+    const probs = exps.map(v => v / sum);
+    const best = probs.indexOf(Math.max(...probs));
+
+    document.getElementById('digit').textContent = best;
+    document.getElementById('label').textContent = `Predicción: ${best}`;
+    document.getElementById('conf').textContent =
+      `Confianza: ${(probs[best] * 100).toFixed(1).replace('.', ',')} % · inferencia en ${ms.toFixed(1).replace('.', ',')} ms`;
+    rows.forEach((r, d) => {
+      r.classList.toggle('top', d === best);
+      r.querySelector('.fill').style.width = `${(probs[d] * 100).toFixed(1)}%`;
+      r.querySelector('.pct').textContent = `${(probs[d] * 100).toFixed(1).replace('.', ',')} %`;
+    });
+    window.__lastPrediction = { digit: best, probs };
+  }
+
+  resetPad();
+  ort.InferenceSession.create('model.onnx', { executionProviders: ['wasm'] })
+    .then(s => { session = s; statusEl.textContent = 'Modelo cargado. ¡Dibuja un dígito!';
+                 btnClassify.disabled = !hasInk; window.__modelReady = true; })
+    .catch(err => { statusEl.textContent = 'No se ha podido cargar el modelo: ' + err.message;
+                    console.error(err); });
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,6 @@
-# Arquitectura de Orquestación Edge: Implementación ZeroMQ (MessagePack) con Inteligencia Artificial
+# Protocolo 4: ZeroMQ + MessagePack (Systemd)
+
+![ZeroMQ](https://img.shields.io/badge/ZeroMQ-MessagePack-DF0000?style=flat-square&logo=zeromq) ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?style=flat-square&logo=pytorch) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20Systemd-1f6feb?style=flat-square)
 
 Este directorio documenta la variante optimizada de la arquitectura basada en TCP crudo. Tras evaluar Protobuf, esta implementación sustituye el tipado estricto por **MessagePack**, un formato de serialización binaria *schema-less* (sin esquema).
 
@@ -29,7 +31,7 @@ Los contenedores *rootless* mantienen el bucle de escucha asíncrono en el puert
 
 * **Desbordamiento de Límites (Buffer Limits):** Por defecto, las librerías de MessagePack imponen límites estrictos de seguridad para prevenir ataques de agotamiento de memoria (OOM). Dado que los tensores de PyTorch y el propio modelo `.pth` son pesados, el Worker sobrescribe explícitamente estos límites durante la deserialización mediante el parámetro `max_bin_len=200*1024*1024`.
 * **Carga Dinámica en RAM:** Al recibir el comando `UPLOAD`, el Worker extrae el binario del diccionario desempaquetado, lo guarda en disco y lo transfiere a la VRAM/RAM de la CNN de PyTorch (`model.eval()`).
-* **Zero-Copy Sostenido y Cálculo:** Tras desempaquetar la petición `INFER`, el Worker recupera el acceso al tensor mediante la clave dinámica (`data['image_data']`) y aplica la técnica de copia cero (`np.frombuffer`) para asignar el bloque de memoria RAM directamente a la IA, invirtiendo todo el esfuerzo de la CPU en el cálculo matemático (`torch.no_grad()`).
+* **Deserialización y cálculo:** Tras desempaquetar la petición `INFER`, el Worker recupera el bloque binario mediante la clave `data['image_data']` y ejecuta la inferencia con `torch.no_grad()`. El buffer recibido se interpreta con `np.frombuffer(..., dtype=np.float32)`, que crea una vista sin copiar los datos; a continuación se hace una copia explícita (`.copy()`) para obtener un array modificable, y `torch.tensor()` vuelve a copiar los datos al crear el tensor. Por tanto, la implementación evita el *parsing* de texto, pero **no es *zero-copy***; aplicar técnicas *zero-copy* reales se plantea como trabajo futuro.
 * **Telemetría y Control de Errores:** Se mide el esfuerzo computacional real ($T_{proc}$, RAM y CPU) aislando el PID. Además, esta variante implementa un bloque `try/except` que captura cualquier error y devuelve un estado de `ERROR` encapsulado en MessagePack, garantizando que el clúster no colapse ante paquetes corruptos.
 
 ## Análisis del Protocolo: Flexibilidad vs. Contratos Estrictos

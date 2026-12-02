@@ -1,4 +1,8 @@
-# Orchestration Trade-offs in Edge Computing: systemd vs Kubernetes
+# Entrega 4: Kubernetes (seguimiento)
+
+![K3s](https://img.shields.io/badge/K3s-Kubernetes-FFC61C?style=flat-square&logo=k3s) ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?style=flat-square&logo=pytorch) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Hist%C3%B3rico-1f6feb?style=flat-square)
+
+> **Nota:** Documento de seguimiento intermedio del TFG. Las cifras pueden corresponder a versiones anteriores del experimento. Los resultados finales y definitivos están en la memoria del TFG.
 
 Edge environments challenge conventional cloud-native orchestration models due to limited resources and simplified deployment requirements. This work analyzes the trade-offs between Kubernetes and systemd as orchestration solutions for edge nodes. Using a set of representative workloads and fault-injection experiments, the study evaluates performance, resilience, and management complexity, offering design insights for selecting appropriate orchestration mechanisms in edge computing scenarios.
 
@@ -58,15 +62,15 @@ La arquitectura opera bajo una estricta separación de planos de control y de da
 
 El Master descarga el dataset MNIST y entrena una Red Neuronal Convolucional (1 Epoch). Se genera el artefacto binario `best_model.pth` garantizando un *Validation Accuracy* superior al 97%.
 
-![Ejemplos predicciones](../entrega-4/2-src-protocols/01-http-json/assets/ejemplos-predicciones-http.png)
+![Ejemplos predicciones](2-src-protocols/01-http-json/assets/ejemplos-predicciones-http.png)
 *Fig 1: Ejemplos de predicciones del modelo entrenado.*
 
 > **Certificación del Modelo (Fase de Entrenamiento)**
 > 
-> ![Curva de Aprendizaje](../entrega-4/2-src-protocols/01-http-json/assets/loss-curve.png)
+> ![Curva de Aprendizaje](2-src-protocols/01-http-json/assets/loss-curve.png)
 > *Fig 2: Caída del error de entrenamiento por lotes durante la única época de ejecución.*
 > 
-> ![Matriz de Confusión](../entrega-4/2-src-protocols/01-http-json/assets/matriz-confusion.png)
+> ![Matriz de Confusión](2-src-protocols/01-http-json/assets/matriz-confusion.png)
 > *Fig 3: Matriz de confusión resultante evaluando las imágenes de validación.*
 
 ### Fases 3 y 4: Enrutamiento Delegado (Flujo de Ida)

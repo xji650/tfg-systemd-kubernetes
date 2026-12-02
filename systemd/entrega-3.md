@@ -1,4 +1,8 @@
-# Orchestration Trade-offs in Edge Computing: systemd vs Kubernetes
+# Entrega 3: Systemd + IA (seguimiento)
+
+![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?style=flat-square&logo=podman) ![Systemd](https://img.shields.io/badge/Systemd-Quadlets-darkgreen?style=flat-square&logo=linux) ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?style=flat-square&logo=pytorch) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Hist%C3%B3rico-1f6feb?style=flat-square)
+
+> **Nota:** Documento de seguimiento intermedio del TFG. Las cifras pueden corresponder a versiones anteriores del experimento. Los resultados finales y definitivos están en la memoria del TFG.
 
 Edge environments challenge conventional cloud-native orchestration models due to limited resources and simplified deployment requirements. This work analyzes the trade-offs between Kubernetes and systemd as orchestration solutions for edge nodes. Using a set of representative workloads and fault-injection experiments, the study evaluates performance, resilience, and management complexity, offering design insights for selecting appropriate orchestration mechanisms in edge computing scenarios.
 
@@ -170,7 +174,7 @@ El sistema orquestador ejecuta ahora un flujo altamente diferenciado para garant
 
 Se han realizado pruebas de estrés enviando un lote continuo de 60.000 imágenes a los nodos Edge.
 
-Para ver resultados de la comparativa de red, pulsa [aquí](/entrega-3/3-benchmarks-results/resultados-tablas.md).
+Para ver resultados de la comparativa de red, pulsa [aquí](systemd/3-benchmarks-results/resultados-tablas.md).
 
 ### Impacto del Flujo MLOps en el Despliegue ($T_{deploy}$)
 
@@ -182,11 +186,11 @@ Este aumento es totalmente esperado y responde a dos factores críticos de ingen
 
 Este incremento en el tiempo de preparación es el "coste de entrada" por migrar de una tarea de telemetría simple a un entorno de inferencia de IA real, garantizando que el sistema esté totalmente configurado para ejecutar tareas complejas con alta precisión.
 
-![Métricas Ansible](/entrega-2/assets/benckmarks-infraestructura.png)
+![Métricas Ansible](https://raw.githubusercontent.com/xji650/tfg-systemd-kubernetes/task-progress/entrega-2/assets/benckmarks-infraestructura.png)
 *Fig 4: Métricas del despliegue sin modelo IA torch.*
 
 ![Métricas Ansible IA](./assets/benckmarks-infraestructura-IA.png)
-*Fig 5: Métricas del despliegue scon modelo IA torch.*
+*Fig 5: Métricas del despliegue con modelo IA torch.*
 
 ### Resumen Visual de Rendimiento
 

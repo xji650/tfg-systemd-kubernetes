@@ -1,4 +1,6 @@
-# Arquitectura de Orquestación Edge: Implementación HTTP/REST con Inteligencia Artificial
+# Protocolo 1: HTTP + JSON (K3s)
+
+![HTTP](https://img.shields.io/badge/HTTP-JSON-0078D4?style=flat-square) ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?style=flat-square&logo=pytorch) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20K3s-1f6feb?style=flat-square)
 
 Esta sección del proyecto alberga la primera versión de la comparativa de protocolos de red para arquitecturas distribuidas en entornos Edge Computing. Esta implementación establece el *baseline* o línea de referencia utilizando el estándar de la industria web: el protocolo HTTP/1.1 con serialización JSON (texto plano) bajo un patrón arquitectónico Master-Worker.
 
