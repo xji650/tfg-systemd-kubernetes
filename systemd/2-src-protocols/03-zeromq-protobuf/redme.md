@@ -1,4 +1,6 @@
-# Arquitectura de Orquestación Edge: Implementación ZeroMQ (Protobuf) con Inteligencia Artificial
+# Protocolo 3: ZeroMQ + Protobuf (Systemd)
+
+![ZeroMQ](https://img.shields.io/badge/ZeroMQ-Protobuf-DF0000?style=flat-square&logo=zeromq) ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?style=flat-square&logo=pytorch) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20Systemd-1f6feb?style=flat-square)
 
 Este directorio documenta la tercera versión de la comparativa de protocolos de red para arquitecturas distribuidas en entornos Edge Computing. Tras validar la eficiencia de la serialización binaria en la fase anterior, esta iteración abandona por completo el estándar HTTP (incluyendo HTTP/2 de gRPC) para operar directamente sobre la capa de transporte TCP mediante **ZeroMQ (ZMQ)**, logrando el máximo rendimiento y la menor latencia de red posible.
 

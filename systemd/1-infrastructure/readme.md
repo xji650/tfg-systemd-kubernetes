@@ -1,4 +1,6 @@
-# Orquestación Ansible: Clúster Edge Multi-Protocolo
+# Infraestructura y benchmark (Systemd)
+
+![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?style=flat-square&logo=podman) ![Systemd](https://img.shields.io/badge/Systemd-Quadlets-darkgreen?style=flat-square&logo=linux) ![Ansible](https://img.shields.io/badge/Ansible-IaC-EE0000?style=flat-square&logo=ansible) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20Systemd-1f6feb?style=flat-square)
 
 Este directorio contiene la Infraestructura como Código (IaC) basada en Ansible para el aprovisionamiento automatizado y la gestión del ciclo de vida de nodos Master y Worker en un entorno de procesamiento perimetral (*Edge Computing*).
 

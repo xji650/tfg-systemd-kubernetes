@@ -1,4 +1,6 @@
-# Comparativa Arquitectónica en el Edge: Systemd vs Kubernetes (K3s)
+# Comparativa final: Systemd vs Kubernetes (K3s)
+
+![Systemd](https://img.shields.io/badge/Systemd-Quadlets-darkgreen?style=flat-square&logo=linux) ![K3s](https://img.shields.io/badge/K3s-Kubernetes-FFC61C?style=flat-square&logo=k3s) ![ZeroMQ](https://img.shields.io/badge/ZeroMQ-MessagePack-DF0000?style=flat-square&logo=zeromq) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Comparativa%20final-1f6feb?style=flat-square)
 
 Este documento resume la comparativa final del proyecto entre la arquitectura nativa basada en **Systemd + Podman (Quadlets)** y el orquestador **Kubernetes en su distribución ligera K3s**. Ambas plataformas se evaluaron con el mismo código de inferencia (CNN entrenada con MNIST en PyTorch) y con el protocolo seleccionado en la fase anterior: **ZeroMQ con serialización MessagePack**.
 

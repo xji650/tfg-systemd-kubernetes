@@ -1,4 +1,6 @@
-# Desplegar primer archivo `.yaml` en kubernestes
+# Semana 6: Primer despliegue en K3s
+
+![K3s](https://img.shields.io/badge/K3s-Kubernetes-FFC61C?style=flat-square&logo=k3s) ![Fase](https://img.shields.io/badge/Fase-3%20%C2%B7%20Kubernetes-1f6feb?style=flat-square) ![Semana](https://img.shields.io/badge/Semana-6-1f6feb?style=flat-square)
 
 ## 1. **Crea el archivo de prueba:**
 En tu nodo Master, crea un archivo llamado `test.yaml` y pega este contenido.

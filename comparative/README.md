@@ -1,4 +1,6 @@
-# Comparativa Final: Systemd vs Kubernetes (K3s)
+# Datos y scripts de la comparativa
+
+![Python](https://img.shields.io/badge/Python-pandas%20%C2%B7%20matplotlib-3776AB?style=flat-square&logo=python) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Comparativa%20final-1f6feb?style=flat-square)
 
 Este directorio conforma la fase de evaluación final del proyecto. Tras determinar que la combinación de **ZeroMQ y MessagePack** es el protocolo de comunicación óptimo para infraestructuras Edge, esta sección enfrenta los dos paradigmas de orquestación evaluados a lo largo del estudio: la ejecución nativa y local (Systemd) contra la orquestación distribuida y virtualizada (Kubernetes).
 

@@ -1,10 +1,6 @@
-## FASE 0: Setup
+# Semana 0: Arquitectura del entorno de pruebas
 
-# Setmana 0: Arquitectura del Entorno de Pruebas 
-
-![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?style=flat-square&logo=podman)
-![Systemd](https://img.shields.io/badge/Systemd-Orchestration-darkgreen?style=flat-square&logo=linux)
-![Semana](https://img.shields.io/badge/Semana-0-blue?style=flat-square)
+![VMware](https://img.shields.io/badge/VMware-Workstation-607078?style=flat-square&logo=vmware) ![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04-E95420?style=flat-square&logo=ubuntu) ![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?style=flat-square&logo=podman) ![Fase](https://img.shields.io/badge/Fase-0%20%C2%B7%20Setup-1f6feb?style=flat-square) ![Semana](https://img.shields.io/badge/Semana-0-1f6feb?style=flat-square)
 
 ## Objetivo
 

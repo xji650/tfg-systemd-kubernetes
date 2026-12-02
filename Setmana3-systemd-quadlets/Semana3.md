@@ -1,10 +1,6 @@
-## FASE 1: Fundamentos y comparativa
+# Semana 3: Despliegue declarativo con Podman Quadlets
 
-# Semana 3.1: Despliegue Declarativo con Podman Quadlets
-
-![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?style=flat-square&logo=podman)
-![Systemd](https://img.shields.io/badge/Systemd-Orchestration-darkgreen?style=flat-square&logo=linux)
-![Semana](https://img.shields.io/badge/Semana-3.1-blue?style=flat-square)
+![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?style=flat-square&logo=podman) ![Systemd](https://img.shields.io/badge/Systemd-Quadlets-darkgreen?style=flat-square&logo=linux) ![Ansible](https://img.shields.io/badge/Ansible-IaC-EE0000?style=flat-square&logo=ansible) ![Fase](https://img.shields.io/badge/Fase-1%20%C2%B7%20Fundamentos-1f6feb?style=flat-square) ![Semana](https://img.shields.io/badge/Semana-3-1f6feb?style=flat-square)
 
 ## Objetivo
 

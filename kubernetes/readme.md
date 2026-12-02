@@ -1,8 +1,6 @@
 # Arquitectura distribuida: Kubernetes (K3s)
 
-![K3s](https://img.shields.io/badge/K3s-Lightweight%20Kubernetes-FFC61C?style=flat-square&logo=k3s)
-![containerd](https://img.shields.io/badge/containerd-Runtime-575757?style=flat-square)
-![Ansible](https://img.shields.io/badge/Ansible-IaC-EE0000?style=flat-square&logo=ansible)
+![K3s](https://img.shields.io/badge/K3s-Kubernetes-FFC61C?style=flat-square&logo=k3s) ![Ansible](https://img.shields.io/badge/Ansible-IaC-EE0000?style=flat-square&logo=ansible) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20K3s-1f6feb?style=flat-square)
 
 Este directorio contiene la implementación de la **arquitectura distribuida** del TFG sobre **K3s**, la distribución ligera de Kubernetes. Se ejecuta exactamente el mismo código de inferencia que en la arquitectura nativa (`systemd/`); la única diferencia en el código es el puerto de destino (`30000`, el `NodePort` del clúster, en lugar de `8000`).
 

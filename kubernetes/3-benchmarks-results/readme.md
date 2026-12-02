@@ -1,4 +1,6 @@
-# Resultados y Análisis de Benchmarking
+# Resultados del benchmark (K3s)
+
+![Python](https://img.shields.io/badge/Python-pandas%20%C2%B7%20matplotlib-3776AB?style=flat-square&logo=python) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20K3s-1f6feb?style=flat-square)
 
 Este directorio contiene los datos estructurados, los scripts de procesamiento y el análisis técnico de la comparativa de protocolos de red desplegados sobre el clúster Edge de **Kubernetes (K3s)**.
 

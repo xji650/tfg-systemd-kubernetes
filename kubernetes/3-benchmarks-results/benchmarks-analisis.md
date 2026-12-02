@@ -1,6 +1,8 @@
-> **Nota:** Documento de seguimiento intermedio del TFG. Las cifras pueden corresponder a versiones anteriores del experimento. Los resultados finales y definitivos están en la memoria del TFG.
+# Análisis intermedio de resultados (K3s)
 
-# Análisis de Resultados y Benchmarking
+![Python](https://img.shields.io/badge/Python-pandas%20%C2%B7%20matplotlib-3776AB?style=flat-square&logo=python) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Hist%C3%B3rico-1f6feb?style=flat-square)
+
+> **Nota:** Documento de seguimiento intermedio del TFG. Las cifras pueden corresponder a versiones anteriores del experimento. Los resultados finales y definitivos están en la memoria del TFG.
 
 Este documento consolida la evaluación técnica de las cuatro iteraciones arquitectónicas desarrolladas para el procesamiento distribuido de visión artificial en el Edge bajo **Kubernetes (K3s)**. Los datos expuestos representan la **media histórica total** de las pruebas de estrés, extraídas automáticamente del Data Lake (`resultados_globales.csv`).
 

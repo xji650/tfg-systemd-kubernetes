@@ -1,4 +1,6 @@
-# Formatos de Envío y Serialización de Datos
+# Semana 4: Formatos de envío y serialización de datos
+
+![Serialización](https://img.shields.io/badge/Serializaci%C3%B3n-JSON%20%C2%B7%20Protobuf%20%C2%B7%20MessagePack-555555?style=flat-square) ![Fase](https://img.shields.io/badge/Fase-2%20%C2%B7%20Protocolos%20e%20IA-1f6feb?style=flat-square) ![Semana](https://img.shields.io/badge/Semana-4-1f6feb?style=flat-square)
 
 ## 1. Resumen
 Existen varios formatos estandarizados para el envío y la serialización de datos. La elección de uno u otro depende de factores como el rendimiento requerido, si necesita ser legible para humanos y el tipo de arquitectura que se esté construyendo.

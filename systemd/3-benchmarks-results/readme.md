@@ -1,4 +1,6 @@
-# Benchmarks Results
+# Resultados del benchmark (Systemd)
+
+![Python](https://img.shields.io/badge/Python-pandas%20%C2%B7%20matplotlib-3776AB?style=flat-square&logo=python) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20Systemd-1f6feb?style=flat-square)
 
 Esta carpeta contiene la infraestructura de datos y el análisis técnico consolidado de la comparativa de protocolos (HTTP, gRPC, ZeroMQ) realizada sobre el clúster Edge.
 

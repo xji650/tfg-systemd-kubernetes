@@ -1,4 +1,6 @@
-# Arquitectura de Orquestación Edge: Implementación ZeroMQ (MessagePack) con Inteligencia Artificial
+# Protocolo 4: ZeroMQ + MessagePack (Systemd)
+
+![ZeroMQ](https://img.shields.io/badge/ZeroMQ-MessagePack-DF0000?style=flat-square&logo=zeromq) ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?style=flat-square&logo=pytorch) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20Systemd-1f6feb?style=flat-square)
 
 Este directorio documenta la variante optimizada de la arquitectura basada en TCP crudo. Tras evaluar Protobuf, esta implementación sustituye el tipado estricto por **MessagePack**, un formato de serialización binaria *schema-less* (sin esquema).
 

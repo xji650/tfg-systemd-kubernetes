@@ -1,4 +1,6 @@
-# Arquitectura de Orquestación Edge: Implementación gRPC con Inteligencia Artificial
+# Protocolo 2: gRPC + Protobuf (K3s)
+
+![gRPC](https://img.shields.io/badge/gRPC-Protobuf-244C5A?style=flat-square) ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?style=flat-square&logo=pytorch) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20K3s-1f6feb?style=flat-square)
 
 Este directorio documenta la segunda versión de la comparativa de protocolos de red para arquitecturas distribuidas en entornos Edge Computing. En esta fase, se abandona el estándar web tradicional en favor de **gRPC y Protocol Buffers (Protobuf)**, un framework de Llamada a Procedimiento Remoto (RPC) de alto rendimiento.
 

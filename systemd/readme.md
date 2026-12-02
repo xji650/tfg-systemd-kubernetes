@@ -1,8 +1,6 @@
 # Arquitectura nativa: Systemd + Podman (Quadlets)
 
-![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?style=flat-square&logo=podman)
-![Systemd](https://img.shields.io/badge/Systemd-Quadlets-darkgreen?style=flat-square&logo=linux)
-![Ansible](https://img.shields.io/badge/Ansible-IaC-EE0000?style=flat-square&logo=ansible)
+![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?style=flat-square&logo=podman) ![Systemd](https://img.shields.io/badge/Systemd-Quadlets-darkgreen?style=flat-square&logo=linux) ![Ansible](https://img.shields.io/badge/Ansible-IaC-EE0000?style=flat-square&logo=ansible) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20Systemd-1f6feb?style=flat-square)
 
 Este directorio contiene la implementación de la **arquitectura nativa** del TFG: los contenedores se ejecutan con **Podman** en modo *rootless*, su ciclo de vida lo supervisa **Systemd** mediante **Quadlets**, y **Ansible** automatiza el despliegue en los nodos *Worker*.
 

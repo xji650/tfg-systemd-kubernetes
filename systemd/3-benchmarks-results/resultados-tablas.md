@@ -1,4 +1,7 @@
-# Resultados Consolidados del Proyecto
+# Tablas de resultados (Systemd)
+
+![Python](https://img.shields.io/badge/Python-pandas%20%C2%B7%20matplotlib-3776AB?style=flat-square&logo=python) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20Systemd-1f6feb?style=flat-square)
+
 > **Nota:** Estas tablas muestran la media de las 10 sesiones de cada protocolo almacenadas en el *Data Lake* (`resultados_globales.csv`). En cada sesión, el cliente se ejecuta 2 veces y el MTTR es la media de los dos nodos.
 
 ## Protocolo: 01-http-json (Basado en 10 sesiones)

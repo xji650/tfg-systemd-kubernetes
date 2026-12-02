@@ -1,3 +1,9 @@
+# Flujo del experimento
+
+![Diagrama](https://img.shields.io/badge/Diagrama-Mermaid-FF3670?style=flat-square&logo=mermaid) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Comparativa%20final-1f6feb?style=flat-square)
+
+Diagrama del orquestador global (`orchestrate_benchmarks.sh`): primero la campaña sobre Systemd, después sobre K3s y, al final, la consolidación de los resultados.
+
 ``` mermaid
     flowchart TD
         Start([Inici de l'Orquestrador Màster]) --> F1_Init

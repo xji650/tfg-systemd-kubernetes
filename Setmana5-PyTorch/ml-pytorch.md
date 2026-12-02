@@ -1,4 +1,6 @@
-# PyTorch: Entrenamiento y Validación del Modelo IA
+# Semana 5: Entrenamiento y validación del modelo de IA
+
+![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?style=flat-square&logo=pytorch) ![Fase](https://img.shields.io/badge/Fase-2%20%C2%B7%20Protocolos%20e%20IA-1f6feb?style=flat-square) ![Semana](https://img.shields.io/badge/Semana-5-1f6feb?style=flat-square)
 
 Este directorio contiene la fase preparatoria y de laboratorio para el Trabajo de Fin de Grado (TFG) centrado en la comparativa de orquestación distribuida (Systemd vs Kubernetes).
 

@@ -1,4 +1,6 @@
-# Instalacion y configuración de kubernetes K3S
+# Semana 6: Instalación y configuración de K3s
+
+![K3s](https://img.shields.io/badge/K3s-Kubernetes-FFC61C?style=flat-square&logo=k3s) ![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04-E95420?style=flat-square&logo=ubuntu) ![Fase](https://img.shields.io/badge/Fase-3%20%C2%B7%20Kubernetes-1f6feb?style=flat-square) ![Semana](https://img.shields.io/badge/Semana-6-1f6feb?style=flat-square)
 
 Guía de instalación y configuración para un entorno Kubernetes ligero utilizando K3s.
 

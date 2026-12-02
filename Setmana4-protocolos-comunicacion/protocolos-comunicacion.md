@@ -1,4 +1,6 @@
-## Protocolos de comunicación
+# Semana 4: Protocolos de comunicación
+
+![HTTP](https://img.shields.io/badge/HTTP-JSON-0078D4?style=flat-square) ![gRPC](https://img.shields.io/badge/gRPC-Protobuf-244C5A?style=flat-square) ![ZeroMQ](https://img.shields.io/badge/ZeroMQ-TCP-DF0000?style=flat-square&logo=zeromq) ![Fase](https://img.shields.io/badge/Fase-2%20%C2%B7%20Protocolos%20e%20IA-1f6feb?style=flat-square) ![Semana](https://img.shields.io/badge/Semana-4-1f6feb?style=flat-square)
 
 ### Tipos de protocolos de comunicación
 

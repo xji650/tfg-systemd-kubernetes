@@ -1,6 +1,8 @@
-> **Nota:** Documento de seguimiento intermedio del TFG. Las cifras pueden corresponder a versiones anteriores del experimento. Los resultados finales y definitivos están en la memoria del TFG.
+# Entrega 4: Kubernetes (seguimiento)
 
-# Orchestration Trade-offs in Edge Computing: systemd vs Kubernetes
+![K3s](https://img.shields.io/badge/K3s-Kubernetes-FFC61C?style=flat-square&logo=k3s) ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?style=flat-square&logo=pytorch) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Hist%C3%B3rico-1f6feb?style=flat-square)
+
+> **Nota:** Documento de seguimiento intermedio del TFG. Las cifras pueden corresponder a versiones anteriores del experimento. Los resultados finales y definitivos están en la memoria del TFG.
 
 Edge environments challenge conventional cloud-native orchestration models due to limited resources and simplified deployment requirements. This work analyzes the trade-offs between Kubernetes and systemd as orchestration solutions for edge nodes. Using a set of representative workloads and fault-injection experiments, the study evaluates performance, resilience, and management complexity, offering design insights for selecting appropriate orchestration mechanisms in edge computing scenarios.
 

@@ -1,4 +1,6 @@
-# Orquestación Ansible: Clúster Edge Multi-Protocolo (Kubernetes/K3s)
+# Infraestructura y benchmark (K3s)
+
+![K3s](https://img.shields.io/badge/K3s-Kubernetes-FFC61C?style=flat-square&logo=k3s) ![Ansible](https://img.shields.io/badge/Ansible-IaC-EE0000?style=flat-square&logo=ansible) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20K3s-1f6feb?style=flat-square)
 
 Este directorio contiene la Infraestructura como Código (IaC) basada en Ansible para el aprovisionamiento automatizado y la gestión del ciclo de vida de nodos en un clúster ligero de Kubernetes (K3s), diseñado específicamente para entornos de procesamiento perimetral (*Edge Computing*).
 

@@ -1,9 +1,6 @@
-## FASE 1: Fundamentos y comparativa
+# Semana 2: Ciclo de vida con Systemd y Podman (legacy)
 
-# Semana 2: Gestión de Ciclo de Vida con systemd y Podman
-![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?style=flat-square&logo=podman)
-![Systemd](https://img.shields.io/badge/Systemd-Orchestration-darkgreen?style=flat-square&logo=linux)
-![Semana](https://img.shields.io/badge/Semana-2-blue?style=flat-square)
+![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?style=flat-square&logo=podman) ![Systemd](https://img.shields.io/badge/Systemd-Quadlets-darkgreen?style=flat-square&logo=linux) ![Fase](https://img.shields.io/badge/Fase-1%20%C2%B7%20Fundamentos-1f6feb?style=flat-square) ![Semana](https://img.shields.io/badge/Semana-2-1f6feb?style=flat-square)
 
 ## Objetivo
 

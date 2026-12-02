@@ -23,7 +23,7 @@ with open(CSV_PATH, 'r', encoding='utf-8') as f:
                 datos_por_protocolo[proto][metrica].append(float(row[metrica]))
 
 # 2. Generar el documento Markdown
-md_content = "# Resultados Consolidados del Proyecto\n"
+md_content = '# Tablas de resultados (Systemd)\n\n![Python](https://img.shields.io/badge/Python-pandas%20%C2%B7%20matplotlib-3776AB?style=flat-square&logo=python) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20Systemd-1f6feb?style=flat-square)\n\n'
 md_content += "> **Nota:** Estas tablas muestran la media de las 10 sesiones de cada protocolo almacenadas en el *Data Lake* (`resultados_globales.csv`). En cada sesión, el cliente se ejecuta 2 veces y el MTTR es la media de los dos nodos.\n\n"
 
 for proto, metricas in datos_por_protocolo.items():
