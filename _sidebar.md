@@ -23,6 +23,7 @@
   - [ZeroMQ + MessagePack](systemd/2-src-protocols/04-zeromq-messagepack/readme.md)
   - [Resultados](systemd/3-benchmarks-results/readme.md)
   - [Tablas de resultados](systemd/3-benchmarks-results/resultados-tablas.md)
+  - [Análisis por protocolo](systemd/3-benchmarks-results/benchmarks-analisis.md)
 
 - **> Arquitectura distribuida (K3s)**
   - [Visión general](kubernetes/readme.md)
@@ -34,6 +35,7 @@
   - [ZeroMQ + MessagePack](kubernetes/2-src-protocols/04-zeromq-messagepack/readme.md)
   - [Resultados](kubernetes/3-benchmarks-results/readme.md)
   - [Tablas de resultados](kubernetes/3-benchmarks-results/resultados-tablas.md)
+  - [Análisis por protocolo](kubernetes/3-benchmarks-results/benchmarks-analisis.md)
 
 - **> Comparativa final**
   - [Systemd vs K3s: resultados y conclusiones](comparative/05-conclusion-final.md)
@@ -45,8 +47,6 @@
   - [Entrega 2: Protocolos sobre Systemd ↗](https://github.com/xji650/tfg-systemd-kubernetes/blob/task-progress/entrega-2/entrega-2.md)
   - [Entrega 3: Systemd (seguimiento)](systemd/entrega-3.md)
   - [Entrega 4: Kubernetes (seguimiento)](kubernetes/entrega-4.md)
-  - [Análisis intermedio: Systemd](systemd/3-benchmarks-results/benchmarks-analisis.md)
-  - [Análisis intermedio: K3s](kubernetes/3-benchmarks-results/benchmarks-analisis.md)
   - [Diario de progreso (task-progress) ↗](https://github.com/xji650/tfg-systemd-kubernetes/tree/task-progress)
 
 Si encuentras algún enlace roto, dime cuál es y lo arreglaré.

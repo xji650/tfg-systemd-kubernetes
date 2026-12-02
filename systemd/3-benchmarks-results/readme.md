@@ -11,7 +11,7 @@ Esta carpeta contiene la infraestructura de datos y el análisis técnico consol
 * `generate_graphs.py`: Script que genera las gráficas de rendimiento y son guardados en `visualizations/`.
 * `resultados_globales.csv`: Dataset consolidado tras procesar los logs.
 * `resultados-tablas.md`: Reporte generado por `calculate_benchmarks_avg.py` con las tablas de métricas en formato Markdown.
-* `benchmarks-analisis.md`: Informe de analisis y comparativa de métricas de los diferentes protocolos con su correspondiente seriarización.
+* `benchmarks-analisis.md`: Análisis por protocolo con los datos finales (media de 10 sesiones): metodología de medición, tabla consolidada y conclusiones.
 * `readme.md`: Información general este directorio.
 
 

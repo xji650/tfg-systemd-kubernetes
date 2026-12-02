@@ -24,7 +24,7 @@ Los datos almacenados recogen la evaluación de rendimiento bajo estrés de cuat
 
 * `resultados-tablas.md`: Documento autogenerado con las tablas de métricas agregadas por protocolo.
 
-* `benchmarks-analisis.md`: Informe técnico que interpreta las métricas, justifica la metodología de medición y expone las conclusiones de la comparativa.
+* `benchmarks-analisis.md`: Análisis por protocolo con los datos finales (media de 10 sesiones): metodología de medición, valores atípicos de MTTR y conclusiones.
 
 * `README.md`: Este documento de referencia y guía de uso.
 

@@ -1,159 +1,81 @@
-# Análisis intermedio de resultados (K3s)
+# Análisis de resultados por protocolo (K3s)
 
-![Python](https://img.shields.io/badge/Python-pandas%20%C2%B7%20matplotlib-3776AB?style=flat-square&logo=python) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Hist%C3%B3rico-1f6feb?style=flat-square)
+![Python](https://img.shields.io/badge/Python-pandas%20%C2%B7%20matplotlib-3776AB?style=flat-square&logo=python) ![Sección](https://img.shields.io/badge/Secci%C3%B3n-Arquitectura%20K3s-1f6feb?style=flat-square)
 
-> **Nota:** Documento de seguimiento intermedio del TFG. Las cifras pueden corresponder a versiones anteriores del experimento. Los resultados finales y definitivos están en la memoria del TFG.
+> **Datos:** Todas las cifras son la media de las **10 sesiones** registradas en `resultados_globales.csv` (en cada sesión, el cliente `master.py` se ejecuta 2 veces y envía 2.000 imágenes de MNIST, 1.000 por Worker). Coinciden con los datos usados en la memoria del TFG.
 
-Este documento consolida la evaluación técnica de las cuatro iteraciones arquitectónicas desarrolladas para el procesamiento distribuido de visión artificial en el Edge bajo **Kubernetes (K3s)**. Los datos expuestos representan la **media histórica total** de las pruebas de estrés, extraídas automáticamente del Data Lake (`resultados_globales.csv`).
+Este documento resume la evaluación de los cuatro protocolos de comunicación sobre **Kubernetes (K3s)**, desplegados como DaemonSet en los dos nodos Worker.
 
-## 1. Metodología de Medición (Híbrida)
+## 1. Metodología de medición
 
-Para garantizar la validez científica y la equidad en la comparativa de la infraestructura, se ha diseñado una estrategia de medición híbrida que separa el consumo de la plataforma del consumo de la IA:
+Se combinan dos niveles de medición:
 
-* **Medición en Reposo (Global / OS-Level):** El consumo de CPU y RAM antes de inyectar carga se captura a nivel del sistema operativo completo mediante comandos nativos (`free -m` y `vmstat`) ejecutados vía SSH.
-    > Medir únicamente el contenedor oculta el verdadero "Impuesto Arquitectónico" (*Architectural Overhead*). K3s requiere ejecutar demonios pesados en segundo plano (kubelet, containerd, flannel). Medir a nivel global es la única forma de exponer que el orquestador reserva ~850 MB de RAM solo por mantener el clúster vivo en un dispositivo perimetral.
+* **Reposo (nivel de nodo):** antes de inyectar carga, `generate_benchmarks.sh` traduce el nombre del nodo de K3s a su IP y lee por SSH la RAM usada del nodo completo (`free -m`) y la CPU (`vmstat`). Así se incluye el coste de los componentes de K3s (agente, containerd, Flannel), que no aparecería si se midiera solo el contenedor.
+* **Estrés (nivel de proceso):** durante la inferencia, cada Worker mide su propio proceso con `psutil.Process(os.getpid())` y devuelve RAM máxima, CPU y $T_{proc}$ al Master.
 
-* **Medición bajo Estrés (Aislamiento PID):** Durante la inferencia, la telemetría (RAM Máx y CPU Máx) se recolecta aislando el proceso interno del contenedor (`psutil.Process(os.getpid())`).
-    > Esto evita que los picos de red o los demonios de Kubernetes contaminen los datos de estrés, midiendo exclusivamente el esfuerzo computacional de la serialización y la predicción matemática del protocolo evaluado.
+Por eso la RAM en reposo (~820–840 MB, nodo completo) es mayor que la RAM máxima bajo estrés (~280–370 MB, solo el proceso Worker).
 
-### Anomalías Esperadas
+### 1.1. Notas para interpretar las métricas
 
-* **Consumo de CPU (>100%):** En entornos multihilo, las lecturas representan la suma de la utilización de todos los núcleos asignados al proceso. Valores de ~190% indican que el proceso Worker está saturando casi 2 núcleos de cómputo de manera efectiva.
+* **CPU (>100 %):** `psutil` suma la utilización de todos los núcleos que usa el proceso. Con 2 vCPU por Worker, valores cercanos al 200 % indican que el proceso aprovecha ambos núcleos.
+* **MTTR:** tiempo desde que se elimina el Pod a la fuerza (`kubectl delete pod --force`) hasta que el nuevo Pod está `Ready`. Sin valores atípicos, la media está entre **~1,49 y ~1,61 s** según el protocolo.
+* **Valores atípicos de MTTR:** hay dos sesiones con valores extremos, ambas por el nodo `node-b`: una de **gRPC** (253.319,94 ms de media de sesión; node-b 504.536,31 ms) y una de **MessagePack** (261.450,57 ms; node-b 521.321,47 ms). Se excluyen las sesiones con MTTR > 10.000 ms. La causa no se ha determinado; un problema de red de Flannel es solo una hipótesis.
 
-* **Resiliencia (MTTR):** El Tiempo Medio de Recuperación (*Mean Time To Recovery*) en K3s promedia ~1.6 segundos para regenerar un Pod destruido abruptamente y ponerlo en estado `Ready`. Se observa una anomalía de ~53s en la media histórica de MessagePack, atribuible a un *Cold Start* o reasignación de red (flannel) durante el *Chaos Testing* en K3s.
+## 2. Tabla consolidada
 
----
+| Protocolo | T. Total (s) | Throughput (img/s) | Éxito | RTT (ms) | $T_{proc}$ (ms) | RAM máx. (MB) | CPU (%) | Payload (MB) | MTTR sin atípicos (ms) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| HTTP/JSON | 1,02 | 2.015,11 | 100 % | 538,51 | 525,76 | 344,65 | 137,55 | 15,59 | 1.607,0 |
+| gRPC/Protobuf | 0,34 | 6.356,45 | 100 % | 323,57 | 289,91 | 370,06 | 178,39 | 2,99 | 1.507,3 (9 ses.) |
+| ZeroMQ/Protobuf | 0,32 | 6.660,90 | 100 % | 278,48 | 216,09 | 284,07 | 190,24 | 2,99 | 1.604,9 |
+| ZeroMQ/MessagePack | 0,34 | 6.269,21 | 100 % | 284,99 | 205,62 | 280,90 | 193,83 | 2,99 | 1.487,3 (9 ses.) |
 
-## 2. Baseline: HTTP/REST (JSON)
+El payload es el tamaño de cada envío de 1.000 imágenes a un Worker.
 
-La implementación basada en el estándar web tradicional (HTTP/1.1 y JSON) establece la línea de referencia.
+## 3. Baseline: HTTP/JSON
 
-* **Penalización de Red (Payload):** Al no soportar transmisión binaria nativa, las matrices de píxeles se convierten a texto, inflando el *payload* de red a **15.59 MB** por lote de imágenes.
+* Cada envío ocupa **15,59 MB** al convertir los tensores a texto.
+* El RTT supera el medio segundo (**538,51 ms**) y el $T_{proc}$ llega a **525,76 ms** por el *parsing* del JSON.
+* Es la configuración más lenta (**~2.015 img/s**).
 
-* **Cuello de Botella Híbrido:** La latencia de red (RTT) supera el medio segundo (**516.90 ms**) y el tiempo de procesamiento en el Worker ($T_{proc}$) ronda los **503.45 ms**. La ineficiencia radica tanto en el transporte HTTP como en el pesado *parsing* asíncrono necesario para reconstruir el JSON antes de la inferencia.
+## 4. gRPC + Protobuf
 
-### 2.1. Tabla métricas HTTP/REST (JSON)
+* El payload baja a **2,99 MB** y el $T_{proc}$ a **289,91 ms**; el throughput sube a **~6.356 img/s**, unas 3 veces el de HTTP/JSON.
+* Es la opción con más RAM bajo estrés (**370,06 MB**), incluso por encima de HTTP/JSON.
 
-| Métrica Consolidada | HTTP/REST (JSON) |
-| --- | --- |
-| **Tiempo Total Promedio** | 0.99 s |
-| **Throughput Promedio** | 2086.61 img/s |
-| **Latencia RTT Promedio** | 516.90 ms |
-| **Tiempo $T_{proc}$ Promedio** | 503.45 ms |
-| **Pico Máximo RAM (Worker)** | 337.30 MB |
-| **CPU Promedio (Worker)** | 138.94 % |
-| **Datos Totales Red** | 15.59 MB por nodo |
+## 5. ZeroMQ + Protobuf
 
----
+* Sustituye HTTP/2 por sockets ZeroMQ sobre TCP.
+* Obtiene el throughput más alto en K3s (**~6.661 img/s**) y el RTT más bajo (**278,48 ms**).
 
-## 3. Evolución a serialización binaria: 
+## 6. ZeroMQ + MessagePack
 
-### 3.1. gRPC, Protobuf y Zero-Copy
+* Sustituye los contratos `.proto` por MessagePack, sin esquema.
+* Tiene el $T_{proc}$ más bajo (**205,62 ms**) y la menor RAM bajo estrés (**280,90 MB**).
+* Su throughput (**~6.269 img/s**) es un 6 % inferior al de ZeroMQ + Protobuf y similar al de gRPC.
 
-La migración hacia gRPC introduce la serialización binaria y la multiplexación sobre HTTP/2, resolviendo los problemas críticos de ancho de banda del *baseline*.
+## 7. Análisis visual
 
-* **Eficiencia de Carga Útil:** El *payload* se reduce a su peso matemático en bytes puros (**2.99 MB**), ahorrando más de 12 MB de sobrecarga por transmisión.
-
-* **Aceleración Computacional:** Al recibir datos binarios pre-tipados, el $T_{proc}$ se desploma de 503 ms a **281.93 ms**, disparando el rendimiento global a **6358.87 img/s** y demostrando el poder del *Zero-Copy parsing*.
-
-### Tabla métricas gRPC (Protobuf)
-
-| Métrica Consolidada | gRPC (Protobuf) |
-| --- | --- |
-| **Tiempo Total Promedio** | 0.33 s |
-| **Throughput Promedio** | 6358.87 img/s |
-| **Latencia RTT Promedio** | 319.32 ms |
-| **Tiempo $T_{proc}$ Promedio** | 281.93 ms |
-| **Pico Máximo RAM (Worker)** | 392.79 MB |
-| **CPU Promedio (Worker)** | 186.82 % |
-| **Datos Totales Red** | 2.99 MB por nodo |
-
----
-
-### 3.2. ZeroMQ y Transporte TCP Crudo
-
-En esta fase, se mantiene el contrato binario de Protobuf pero se descarta el pesado motor de red de Google (HTTP/2) en favor de sockets TCP directos mediante ZeroMQ.
-
-* **Máxima Velocidad Física:** Al eliminar la negociación de cabeceras HTTP de la capa de aplicación, la latencia RTT cae a su mínimo histórico: **263.85 ms**.
-
-* **Rendimiento Máximo Absoluto:** El $T_{proc}$ desciende a **201.72 ms**, permitiendo a la CPU centrarse en el tensor de PyTorch. Esta arquitectura se corona como la más rápida de la comparativa, superando las **7033 img/s**.
-
-### Tabla métricas ZeroMQ (Protobuf)
-
-| Métrica Consolidada | ZeroMQ (Protobuf) |
-| --- | --- |
-| **Tiempo Total Promedio** | 0.31 s |
-| **Throughput Promedio** | 7033.38 img/s |
-| **Latencia RTT Promedio** | 263.85 ms |
-| **Tiempo $T_{proc}$ Promedio** | 201.72 ms |
-| **Pico Máximo RAM (Worker)** | 282.18 MB |
-| **CPU Promedio (Worker)** | 194.28 % |
-| **Datos Totales Red** | 2.99 MB por nodo |
-
----
-
-### 3.3. ZeroMQ + MessagePack 
-
-La iteración final sustituye los contratos estrictos de Protobuf por **MessagePack**, un empaquetador binario dinámico sin esquemas, buscando la flexibilidad del JSON pero con la compresión del nivel C.
-
-* **Máxima Eficiencia de Memoria RAM:** Al evitar la instanciación de clases generadas por compiladores externos (`_pb2`), la huella máxima de RAM del proceso Worker se estabiliza en **275.12 MB**, siendo la arquitectura más ligera en consumo de recursos de las tres opciones binarias.
-* **Competitividad Extrema:** Aunque cede un marginal 6% en Throughput frente a Protobuf (**6555.69 img/s**), mantiene el RTT en unos extraordinarios **277.54 ms**, logrando un equilibrio perfecto.
-
-### Tabla métricas ZeroMQ (MessagePack)
-
-| Métrica Consolidada | ZeroMQ (MessagePack) |
-| --- | --- |
-| **Tiempo Total Promedio** | 0.33 s |
-| **Throughput Promedio** | 6555.69 img/s |
-| **Latencia RTT Promedio** | 277.54 ms |
-| **Tiempo $T_{proc}$ Promedio** | 203.35 ms |
-| **Pico Máximo RAM (Worker)** | 275.12 MB |
-| **CPU Promedio (Worker)** | 196.35 % |
-| **Datos Totales Red** | 2.99 MB por nodo |
-
----
-
-## 4. Análisis Visual Comparativo
-
-A continuación, se presentan las métricas clave extraídas tras el procesamiento del *Data Lake*. Estas gráficas ilustran la evolución del rendimiento desde el baseline (HTTP/JSON) hasta las arquitecturas optimizadas de ZeroMQ.
-
-### 4.1. Throughput: Evolución por Protocolo
-
-*Esta gráfica demuestra la escalabilidad del sistema al eliminar el overhead de red y serialización.*
+### 7.1. Throughput por protocolo
 
 ![Gráfica de Throughput](./visualizations/graph_1_throughput.png)
 
-> **Observación:** Se aprecia un salto exponencial superior al 300% en el rendimiento al migrar de protocolos basados en texto (JSON) a binarios, alcanzando el pico absoluto con ZeroMQ y Protobuf.
+> **Observación:** el salto principal se produce al pasar de JSON a formatos binarios (unas 3 veces más throughput). El máximo lo alcanza ZeroMQ + Protobuf.
 
-### 4.2. Consumo de Memoria (RAM): Reposo Global vs. Estrés Aislado
-
-*Comparativa del footprint de memoria en el entorno Edge.*
+### 7.2. Consumo de memoria: reposo vs. estrés
 
 ![Gráfica de Consumo RAM](./visualizations/graph_2_ram_footprint.png)
 
-> **Observación:** Las métricas de Reposo (columnas azul claro) reflejan el peso fijo de la arquitectura Kubernetes (~850 MB), independiente del protocolo. Durante el Estrés (columnas azul oscuro), se demuestra que MessagePack y Protobuf logran estabilizar el consumo de la IA, evitando el ahogo de memoria que provoca la deserialización asíncrona de gRPC y HTTP.
+> **Observación:** la RAM en reposo refleja el coste fijo del nodo con K3s (~820–840 MB), independiente del protocolo. Bajo estrés, las dos variantes de ZeroMQ son las más ligeras (~281–284 MB) y gRPC la más pesada (~370 MB).
 
-### 4.3. Matriz de Trade-off (Latencia vs. Rendimiento)
-
-*Relación entre la latencia de red (RTT) y la capacidad de procesamiento (Throughput).*
+### 7.3. Matriz de trade-off (latencia vs. rendimiento)
 
 ![Gráfica de Trade-off](./visualizations/graph_3_scatter_tradeoff.png)
 
-> **Observación:** El cuadrante superior izquierdo (Baja latencia, Alto throughput) es dominado por las soluciones de ZeroMQ. gRPC queda como una solución intermedia sólida, mientras que HTTP/JSON queda totalmente aislado en el cuadrante de peor desempeño.
+> **Observación:** las configuraciones con ZeroMQ ocupan la zona de mayor throughput y menor latencia; HTTP/JSON queda aislado en la de peor rendimiento.
 
----
+## 8. Conclusión
 
-## 5. Conclusión y Trade-Offs
-
-El análisis estadístico evidencia que **los estándares web tradicionales (HTTP/JSON) son inviables para el procesamiento de tensores masivos en el Edge**, generando cuellos de botella severos tanto en ancho de banda como en ciclos de CPU.
-
-### 1. **La serialización binaria es innegociable:** 
-El salto de HTTP a cualquier alternativa binaria comprimió el *payload* de red de ~15 MB a ~3 MB, reduciendo la latencia RTT casi a la mitad y triplicando el rendimiento base.
-
-### 2. **El "Impuesto Arquitectónico" es real:** 
-K3s penaliza los dispositivos perimetrales con un consumo en vacío de ~850 MB de RAM. Cuando se opera en nodos de 4 GB o menos, elegir el protocolo correcto a nivel de proceso determina si el clúster sobrevive o colapsa por falta de memoria (OOM).
-
-### 3. **Trade-off Final (Rendimiento vs Mantenibilidad):**
-* **ZeroMQ + Protobuf** es la opción elegida si se busca la victoria absoluta en rendimiento bruto (**7033 img/s**).
-
-* **ZeroMQ + MessagePack** se consolida como la arquitectura MLOps óptima en el mundo real. Cede un margen insignificante de velocidad (**6555 img/s**), pero erradica la dependencia de compiladores estrictos y genera el menor impacto de RAM bajo estrés de todas las soluciones binarias evaluadas.
+1. **La serialización binaria marca la diferencia:** el payload baja de ~15,6 a ~3 MB y el throughput se multiplica por ~3.
+2. **Coste fijo de K3s:** el nodo con K3s consume en reposo ~820–840 MB de RAM frente a ~720–730 MB con Systemd. En nodos de 4 GB este margen importa; con 2 GB los Workers de K3s se quedaron sin memoria (OOM) y hubo que ampliarlos.
+3. **Rendimiento frente a mantenibilidad:** ZeroMQ + Protobuf da el máximo throughput, pero ZeroMQ + MessagePack ofrece el menor $T_{proc}$ y la menor RAM bajo estrés sin necesidad de compilar `.proto`. Es el protocolo elegido para la comparativa final Systemd vs K3s (ver `comparative/05-conclusion-final.md`).
