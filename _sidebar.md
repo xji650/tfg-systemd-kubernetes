@@ -48,3 +48,5 @@
   - [Análisis intermedio: Systemd](systemd/3-benchmarks-results/benchmarks-analisis.md)
   - [Análisis intermedio: K3s](kubernetes/3-benchmarks-results/benchmarks-analisis.md)
   - [Diario de progreso (task-progress) ↗](https://github.com/xji650/tfg-systemd-kubernetes/tree/task-progress)
+
+Si encuentras algún enlace roto, dime cuál es y lo arreglaré.
