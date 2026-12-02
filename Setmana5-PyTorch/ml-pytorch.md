@@ -4,24 +4,33 @@ Este directorio contiene la fase preparatoria y de laboratorio para el Trabajo d
 
 Antes de desplegar la arquitectura Master-Worker, en esta fase se ha diseñado, entrenado y validado el modelo de Inteligencia Artificial (una Red Neuronal Convolucional) encargado de clasificar dígitos manuscritos del dataset MNIST. 
 
-Url del dataset MNIST: https://pythonguides.com/pytorch-mnist/
+Tutorial de referencia: [PyTorch MNIST – Complete Tutorial](https://pythonguides.com/pytorch-mnist/)
+
+> **Nota:** Esta es la **fase de laboratorio**. El modelo del notebook usa *Dropout* (25 %) y se entrena 5 épocas. En la implementación final del TFG (`master.py` de cada protocolo, descrita en la memoria) se usa la misma arquitectura convolucional **sin *Dropout* y con 1 sola época**, que alcanza una exactitud de validación cercana al 98 %: suficiente para generar una carga de inferencia realista, que es el objetivo del experimento.
 
 ---
 
 ## Estructura del Proyecto
 
 ```text
-Setmana5_PyTorch/
- ┣ data/                    # Directorio de descarga automática del dataset MNIST
- ┣ experiments/             # Historial automático de experimentos de entrenamiento
- ┃ ┣ exp_20260618_150618/   # Ejecución específica (Timestamp)
- ┃ ┃ ┣ best_model.pth       # Pesos del mejor modelo de esa ejecución
- ┃ ┃ ┣ loss_curve.png       # Gráfica de entrenamiento (Train vs Val Loss)
+Setmana5-PyTorch/
+ ┣ train/
+ ┃ ┣ train-model.ipynb      # Notebook principal con la lógica de entrenamiento
+ ┃ ┗ best_model.pth         # Pesos del modelo que usan las demos
+ ┣ experiments/             # Historial de experimentos de entrenamiento
+ ┃ ┣ exp_20260618_150618/   # Ejecución específica (timestamp)
+ ┃ ┃ ┣ loss-curve.png       # Gráfica de entrenamiento (Train vs Val Loss)
  ┃ ┃ ┗ metrics.json         # Métricas finales (Accuracy, Loss, Epochs)
- ┃ ┗ exp_20260618_151143/   # Siguientes experimentos...
- ┣ interact.py              # Interfaz gráfica (Tkinter) para probar el modelo en vivo
- ┗ train-model.ipynb        # Jupyter Notebook principal con la lógica de entrenamiento
-
+ ┃ ┗ ...                    # Siguientes experimentos
+ ┣ demo-terminal/
+ ┃ ┗ interact.py            # Interfaz gráfica (Tkinter) para probar el modelo en local
+ ┣ demo-web/
+ ┃ ┣ export_onnx.py         # Convierte best_model.pth a ONNX para el navegador
+ ┃ ┣ model.onnx             # Modelo exportado que ejecuta la demo web
+ ┃ ┣ index.html             # Demo web: dibujar un dígito y clasificarlo
+ ┃ ┗ demo.md                # Página de Docsify que integra la demo
+ ┣ assets/                  # Imágenes de esta guía
+ ┗ requirements.txt
 ```
 ---
 
@@ -39,9 +48,9 @@ Para ejecutar este proyecto de forma aislada y segura, es necesario configurar u
 * En Windows: `.venv\Scripts\activate`
 * *(Sabrás que está activado si ves `(.venv)` al principio de tu línea de comandos).*
 
-3. **Instalar las dependencias requerides:**
+3. **Instalar las dependencias requeridas:**
     ```bash
-    pip install requirements.txt
+    pip install -r requirements.txt
     ```
 
 ---
@@ -77,7 +86,7 @@ El proceso de optimización de los pesos de la red se realiza mediante el algori
 Para asegurar la trazabilidad y reproducibilidad del proyecto a nivel de software, se han introducido prácticas de **Experiment Tracking**. Cada vez que se ejecuta el código, el sistema no sobrescribe modelos anteriores, sino que genera automáticamente un directorio aislado cuyo nombre es un *timestamp* único (ej. `exp_YYYYMMDD_HHMMSS`). Dentro de este ecosistema se almacenan tres artefactos fundamentales:
 
 * **El "Cerebro" (`best_model.pth`):** El archivo binario con los pesos óptimos. El código evalúa la pérdida de validación en cada época y solo guarda el modelo si mejora la métrica anterior (`best_val_loss`).
-* **La Gráfica de Convergencia (`loss_curve.png`):** Una visualización automática de la evolución comparativa del *Train Loss* frente al *Val Loss*.
+* **La Gráfica de Convergencia (`loss-curve.png`):** Una visualización automática de la evolución comparativa del *Train Loss* frente al *Val Loss*.
 * **Las Métricas (`metrics.json`):** Un archivo estructurado que registra el número de épocas, la precisión lograda y los valores de pérdida finales, facilitando la auditoría de cada prueba.
 
 ![Loss-curve](assets/loss-curve.png)
@@ -121,16 +130,20 @@ La implementación de `interact.py` es crucial para esta fase previa por dos raz
 
 ### 2.4 Ejecución del script
 
-#### Demo terminal 
+Ambas demos cargan el modelo de `Setmana5-PyTorch/train/best_model.pth`.
+
+#### Demo de escritorio (Tkinter)
 ```bash
-cd Setmana5_PyTorch/demo-terminal
-python interact.py
+cd Setmana5-PyTorch/demo-terminal
+python3 interact.py
 ```
 
-#### Demo terminal 
-[Prueba la carga de trabajo (demo de la CNN)](Setmana5-PyTorch/demo-web/demo.md)
-
-*(Nota: Asegúrate de copiar tu archivo `best_model.pth` elegido desde la carpeta `experiments/` al directorio `Setmana5-PyTorch/train/` para que el script pueda cargarlo).*
+#### Demo web (en el navegador)
+La misma red se puede probar sin instalar nada en la página [Prueba la carga de trabajo (demo de la CNN)](Setmana5-PyTorch/demo-web/demo.md). La demo ejecuta el modelo exportado a ONNX (`demo-web/model.onnx`); si se cambia `best_model.pth`, hay que volver a exportarlo:
+```bash
+cd Setmana5-PyTorch/demo-web
+python3 export_onnx.py
+```
 
 ### 2.5 Ejemplo de resultados obtenidos
 
