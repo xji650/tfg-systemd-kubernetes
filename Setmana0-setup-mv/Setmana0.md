@@ -8,9 +8,9 @@
 
 ## Objetivo
 
-Desplegar un clúster simulado de dos nodos sobre un sistema anfitrión
-Windows para la experimentación con técnicas de **prefetching en el
-Edge**.
+Desplegar un clúster simulado de dos nodos *Worker* sobre un sistema anfitrión
+Windows, que servirá de entorno de pruebas para comparar la orquestación de
+contenedores con **Systemd** y con **Kubernetes (K3s)** en el Edge.
 
 ---
 
@@ -29,6 +29,11 @@ optimización de recursos)
 -   **vCPUs:** 2
 -   **RAM:** 2 GB
 -   **Almacenamiento:** 20 GB NVMe/SATA
+
+> **Nota:** Esta fue la configuración inicial. Para las mediciones finales
+> (Systemd y K3s) los nodos se ampliaron a **4 GB de RAM y 35 GB de disco**,
+> porque K3s fallaba por falta de memoria (OOM) con 2 GB.
+
 -   **Networking:** Configuración en modo **Bridged (Adaptador Puente)**
     vinculado a la interfaz Wi‑Fi activa del anfitrión, permitiendo
     direccionamiento L2/L3 independiente.
@@ -40,6 +45,8 @@ optimización de recursos)
 Se establecen identidades únicas para evitar colisiones en el clúster.
 
 ## 2.1 Direccionamiento Estático
+
+> **Nota:** Esta fue la configuración inicial. Con IP estática, los nodos perdían la conexión al cambiar de red de trabajo, así que en la configuración final obtienen la IP por **DHCP** mediante Netplan (`dhcp4: true`), tal como recoge la memoria.
 
 Configuración realizada en:
 
@@ -89,8 +96,7 @@ identificador único del sistema en el **Nodo B**.
 
 ## 3.1 Gestión de Contenedores y Versiones
 
-Instalación de herramientas base para ejecutar el agente de
-**prefetching**.
+Instalación de las herramientas base para ejecutar contenedores en los nodos.
 
     sudo apt update
     sudo apt install -y git podman

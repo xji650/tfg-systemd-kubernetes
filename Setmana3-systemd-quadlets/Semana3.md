@@ -82,7 +82,7 @@ Fíjate que no ejecutamos ningún comando de Podman. Solo hablamos con systemd.
 # Le decimos a systemd que busque nuevos Quadlets y genere los .service
 systemctl --user daemon-reload
 
-# Arrancamos el servicio generado (con persistencia)
+# Arrancamos el servicio generado
 systemctl --user start web.service
 
 # Verificamos
@@ -90,7 +90,7 @@ podman ps
 systemctl --user status web.service
 ```
 
-- En **Quadlets** `start` ya incorpora persistencia, por lo tanto ya no se usa `systemctl --user enable --now web.service`
+- Las unidades generadas por Quadlet no se pueden habilitar con `enable`: el arranque automático al iniciar la máquina lo proporciona la sección `[Install]` (`WantedBy=default.target`) del archivo `.container`. Por eso basta con `daemon-reload` y `start`.
 
 -----
 
@@ -172,7 +172,7 @@ WantedBy=default.target
 # Recargar generador Quadlet
 systemctl --user daemon-reload
 
-# Iniciar ambos servicios (habilitándolos para que arranquen en el boot)
+# Iniciar ambos servicios (el arranque en el boot lo da la sección [Install])
 systemctl --user start db.service
 systemctl --user start frontend.service
 ```
@@ -194,7 +194,7 @@ rm -f ~/.config/containers/systemd/*.network
 # 3. Recargar systemd para que elimine los servicios en memoria
 systemctl --user daemon-reload
 
-# 4. Limpiar contenedores y redes residuales (por si acaso)
+# 4. Limpiar contenedores y redes residuales (¡ojo! también borra todas las imágenes no usadas)
 podman system prune -af
 ```
 
@@ -209,7 +209,7 @@ Al completar esta práctica, el salto al primer hito (el entorno parametrizable 
 3.  Usar el módulo `ansible.builtin.copy` o `ansible.builtin.template` para lanzar estos pequeños archivos `.container` y `.network` a las carpetas `~/.config/containers/systemd/` de tus nodos.
 4.  Usar el módulo `ansible.builtin.systemd` para recargar el *daemon* y hacer *start*.
 
-Se debe organizar tu repositorio de la siguiente manera para que sea profesional y escalable:
+Una posible organización inicial (la estructura final del TFG es más sencilla, sin roles: ver `systemd/1-infrastructure/`):
 
     ansible-tfg/
     ├── inventory.ini          # Aquí defines tus N nodos

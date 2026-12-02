@@ -17,7 +17,8 @@ Estos formatos sacrifican la legibilidad humana para lograr una eficiencia extre
 
 ### JSON (JavaScript Object Notation)
 Es el rey indiscutible de las APIs RESTful y el desarrollo web moderno. Utiliza una estructura simple de pares clave-valor y listas (*arrays*).
-* **Ventajas:** Es muy ligero, fácil de leer y la mayoría de lenguajes de programación tienen soporte nativo o librerías muy rápidas para procesarlo.
+* **Ventajas:** Es más ligero que XML, fácil de leer y la mayoría de lenguajes de programación tienen soporte nativo o librerías muy rápidas para procesarlo.
+* **Desventajas:** Al ser texto, ocupa mucho más que los formatos binarios y su *parsing* es costoso. En este TFG, enviar los tensores en JSON generó un *payload* de 15,6 MB, frente a unos 3 MB con los formatos binarios.
 
 ### XML (eXtensible Markup Language)
 Un formato basado en etiquetas (similar a HTML) que fue el estándar principal antes del auge de JSON. Es la base de las APIs SOAP y sistemas empresariales robustos.
@@ -49,6 +50,7 @@ Es la evolución extrema de Protobuf, diseñada específicamente para entornos d
 * **Cómo funciona:** Permite que el nodo receptor acceda a la información directamente desde el búfer de bytes en la memoria RAM, sin realizar un proceso de "deserialización" para reconstruir el objeto.
 * **Ventajas:** El tiempo de desempaquetado es literalmente cero, ahorrando valiosos ciclos de CPU.
 * **Desventajas:** Eleva considerablemente la complejidad del código y la gestión de datos.
+* **En este TFG:** no se ha utilizado. La implementación final usa MessagePack, que copia los datos al deserializarlos; aplicar técnicas *zero-copy* se plantea como trabajo futuro.
 
 ### 3.2. La familia "Sin Esquema" (Dinámicos)
 
@@ -62,7 +64,7 @@ Es una extensión estandarizada de JSON codificada en formato binario, ampliamen
 
 #### MessagePack
 Funciona bajo el lema "como JSON, pero rápido y pequeño". A diferencia de BSON, su objetivo principal es la compresión extrema para la transmisión de datos por red en sistemas de caché o mensajería en tiempo real.
-* **Cómo funciona:** Toma la misma estructura de un diccionario o un array que tendrías en memoria y comprime agresivamente los valores al vuelo (por ejemplo, los enteros pequeños pueden ocupar literalmente 1 byte). No necesitas compilar nada antes.
+* **Cómo funciona:** Toma la misma estructura de un diccionario o un array que tendrías en memoria y codifica los valores de forma compacta al vuelo (por ejemplo, los enteros pequeños pueden ocupar literalmente 1 byte). No necesitas compilar nada antes.
 * **Ventajas:** Flexibilidad total con una curva de adopción casi nula. Pasar de texto a binario en el código suele requerir solo una línea de cambio (ej. sustituir `json.dumps()` por `msgpack.packb()`).
 * **Desventajas:** El paquete resultante es un poco más pesado que el de la familia "con esquema" (como Protobuf), ya que MessagePack sigue enviando las "claves" del diccionario junto con los datos en cada transmisión.
 
@@ -76,7 +78,7 @@ Funciona bajo el lema "como JSON, pero rápido y pequeño". A diferencia de BSON
 | **Protobuf** | Binario <br> *(Esquema Estricto)* | **Nula** <br> (Requiere `.proto`) | **Muy Pequeño** <br> (Solo envía los valores) | **Rápido** <br> (Genera código nativo) | Comunicación entre microservicios (gRPC), contratos estrictos de backend. |
 | **FlatBuffers** | Binario <br> *(Esquema Estricto)* | **Nula** <br> (Requiere esquema) | **Pequeño / Medio** <br> (Usa punteros/offsets) | **Instantáneo** <br> *(Zero-Copy)* | Telemetría IoT, *edge computing* de baja latencia, videojuegos. |
 | **BSON** | Binario <br> *(Dinámico)* | **Nula** | **Medio / Grande** <br> (Guarda longitudes y tipos) | **Medio** <br> (Optimizado para escanear) | Almacenamiento en bases de datos documentales (MongoDB), manipulación local. |
-| **MessagePack**| Binario <br> *(Dinámico)* | **Nula** | **Pequeño** <br> (Comprime tipos al máximo) | **Rápido** <br> (Empaquetado al vuelo) | Cachés de red (ej. Redis), colas de mensajería, reemplazo "drop-in" de JSON. |
+| **MessagePack**| Binario <br> *(Dinámico)* | **Nula** | **Pequeño** <br> (Codificación compacta de tipos) | **Rápido** <br> (Empaquetado al vuelo) | Cachés de red (ej. Redis), colas de mensajería, reemplazo "drop-in" de JSON. |
 
 ---
 

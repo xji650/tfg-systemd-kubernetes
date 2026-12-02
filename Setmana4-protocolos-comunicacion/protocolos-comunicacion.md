@@ -6,7 +6,7 @@ Para entender los protocolos de comunicación, la mejor analogía es pensar en e
 
 En la arquitectura de software moderna, no solemos clasificar los protocolos por su capa OSI (capa de red, transporte, etc.), sino por **su patrón de comportamiento y el problema arquitectónico que resuelven**.
 
-Aquí tienes las 4 grandes familias de protocolos de comunicación:
+Existen cuatro grandes familias de protocolos de comunicación:
 
 ---
 
@@ -55,7 +55,7 @@ Aquí se rompe la dependencia directa. El que envía los datos (Productor) no ha
 
 Saltan por encima de los cuellos de botella tradicionales (eliminando el intermediario) para ofrecer latencias ultrabajas.
 
-* **ZeroMQ (ZMQ):** A menudo se describe como "sockets con esteroides". No es un servidor, sino una librería que se integra en el código. Permite patrones de comunicación hiper-rápidos directamente de memoria a memoria (mediante IPC - *Inter-Process Communication*) o a través de la red local. Al no requerir un proxy o enrutador virtual de red complejo, exprime al máximo el rendimiento del hardware.
+* **ZeroMQ (ZMQ):** A menudo se describe como "sockets con esteroides". No es un servidor, sino una librería que se integra en el código. Ofrece patrones de comunicación muy rápidos (REQ-REP, PUB-SUB, PUSH-PULL…) dentro de una misma máquina (transportes `inproc` e `ipc`) o a través de la red (TCP). En este TFG se usa el patrón REQ-REP sobre TCP entre el Master y los Workers. Al no requerir un proxy o enrutador virtual de red complejo, exprime al máximo el rendimiento del hardware.
   * *Cuándo usarlo:* Comunicación extrema de *workers* en un mismo nodo físico, procesamiento de IA local, arquitecturas donde la latencia de red no es aceptable.
 
 ---

@@ -7,7 +7,7 @@ Este documento resume la comparativa final del proyecto entre la arquitectura na
 ## Configuración experimental
 
 * **Hardware:** nodos *Worker* virtualizados (VMware) con Ubuntu 24.04, 2 vCPUs, 4 GB de RAM y 35 GB de disco, idénticos para ambas plataformas.
-* **Sesiones:** 10 sesiones de benchmark independientes por plataforma. En cada sesión se despliega la infraestructura desde cero, se mide el consumo en reposo, se inyecta un fallo en cada nodo y se lanza el cliente de inferencia 2 veces. Cada fila del CSV es la media de una sesión.
+* **Sesiones:** 10 sesiones de benchmark independientes por plataforma. En cada sesión se despliega la infraestructura desde cero, se mide el consumo en reposo, se inyecta un fallo en cada nodo y se lanza el cliente de inferencia 2 veces; en cada ejecución, el Master envía las 2.000 primeras imágenes del conjunto de test de MNIST (1.000 a cada Worker). Cada fila del CSV es la media de una sesión, y el MTTR de la sesión es la media de los dos nodos.
 * **Entre sesiones:** reinicio de las máquinas virtuales y pausa de 120 s.
 
 ## Resumen de resultados
@@ -53,11 +53,9 @@ K3s tarda de media unas **3,3 veces más** en recuperarse. En Systemd, el reinic
 
 ### 2.1. Tratamiento de valores atípicos
 
-En una de las sesiones de K3s con ZeroMQ-MessagePack se registró un valor atípico de **261.450 ms** (más de 4 minutos). No se ha podido determinar la causa con certeza; una posible hipótesis, no verificada, es un bloqueo temporal en la gestión de la IP virtual por parte de Flannel.
+En una de las sesiones de K3s con ZeroMQ-MessagePack, el Pod de `node-b` tardó **521.321 ms** (unos 8,7 minutos) en alcanzar la condición `Ready`, mientras que el de `node-a` se recuperó en 1.580 ms. Como el MTTR de cada sesión es la media de los dos nodos, el valor registrado para esa sesión es de **261.450 ms**. No se ha podido determinar la causa con certeza; una posible hipótesis, no verificada, es un bloqueo temporal en la gestión de la IP virtual por parte de Flannel.
 
-Este valor **no se ha eliminado ni sustituido**. Se excluye del cálculo de los estadísticos anteriores para caracterizar el comportamiento habitual del orquestador, y se analiza por separado:
-
-![Resiliencia MTTR con el valor atípico](./visualizations_final/2_mttr_resiliencia_original.png)
+Este valor **no se ha eliminado ni sustituido**. Se excluye del cálculo de los estadísticos anteriores para caracterizar el comportamiento habitual del orquestador, y se analiza por separado (valores por sesión):
 
 | Métrica | Systemd (n = 10) | K3s (n = 10) |
 | --- | --- | --- |
@@ -65,7 +63,7 @@ Este valor **no se ha eliminado ni sustituido**. Se excluye del cálculo de los 
 | Mínimo | 403,15 ms | 973,70 ms |
 | Máximo | 509,38 ms | 261.450 ms |
 
-En el conjunto de datos de K3s aparece también un segundo valor atípico de características similares (253.320 ms) con el protocolo gRPC-Protobuf, que no afecta a esta comparativa porque se basa únicamente en ZeroMQ-MessagePack. El script `generar_comparativa.py` excluye del cálculo del MTTR cualquier valor superior a 10.000 ms.
+En el conjunto de datos de K3s aparece también un segundo valor atípico de características similares (253.320 ms de media de la sesión, también por `node-b`) con el protocolo gRPC-Protobuf, que no afecta a esta comparativa porque se basa únicamente en ZeroMQ-MessagePack. El script `generar_comparativa.py` excluye del cálculo del MTTR cualquier valor superior a 10.000 ms.
 
 ## 3. Penalización de la red virtual (throughput)
 

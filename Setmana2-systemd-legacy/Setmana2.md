@@ -9,6 +9,8 @@
 
 El objetivo es dominar la integración de **Podman** con **Systemd** a nivel de usuario (Rootless). Esto permite que los contenedores se comporten como servicios nativos del sistema operativo, garantizando su auto-recuperación ante fallos y su arranque automático sin intervención humana.
 
+> **Nota:** `podman generate systemd` está obsoleto desde Podman 4.4 en favor de los **Quadlets** (Semana 3), que son los que usa la implementación final del TFG. Esta semana se conserva como base conceptual.
+
 ---
 
 ## PARTE 0: Requisito Previo Crítico: Habilitar "Linger" (Nodo A y B)
@@ -89,7 +91,7 @@ systemctl --user enable --now container-web.service
 
 **Explicación a fondo:**
 1. **`mkdir -p ...`**: Systemd de usuario solo lee servicios si están guardados en una ruta muy específica: `~/.config/systemd/user/`. Creamos la carpeta y movemos el archivo allí.
-2. **`podman stop/rm`**: Borramos el contenedor manual que creamos el martes. A partir de ahora, solo systemd tiene permiso para crearlo.
+2. **`podman stop/rm`**: Borramos el contenedor creado manualmente. A partir de ahora, solo systemd tiene permiso para crearlo.
 3. **`daemon-reload`**: Le decimos a systemd: *"He metido un archivo nuevo en tu carpeta, recarga tu base de datos para que te des cuenta"*.
 4. **`enable --now`**: Hace dos cosas. `enable` crea un enlace simbólico para que el servicio arranque automáticamente cuando el servidor se encienda. `--now` lo enciende en este mismo instante sin tener que esperar a reiniciar. Para solo arrancar sin persistencia, usa: `systemctl --user start container-web.service`.
 
@@ -105,7 +107,7 @@ watch -n 1 podman ps
 ```
 
 **Explicación a fondo:**
-Si abres el archivo `container-web.service` generado el martes, verás una línea que dice `Restart=always`. Esto significa que systemd está vigilando el PID (identificador de proceso) del contenedor.
+Si abres el archivo `container-web.service` generado, verás la línea `Restart=on-failure`: systemd vigila el proceso del contenedor y lo reinicia si termina con error, como ocurre al hacer `podman kill`. (Con `Restart=always` lo reiniciaría siempre, también si se detiene de forma limpia.)
 * Usamos `podman kill` para simular que el contenedor ha sufrido un error fatal y se ha crasheado.
 * `watch -n 1` ejecuta `podman ps` cada 1 segundo. Verás que, pasados unos segundos, el contenedor vuelve a aparecer mágicamente. Systemd detectó la caída y ejecutó las instrucciones para levantarlo de nuevo.
 
@@ -117,7 +119,7 @@ En el Edge, depurar problemas requiere acceder a los logs rápidamente. Olvídat
 Para ver los logs en tiempo real de tu contenedor orquestado:
 
 ```Bash
-journalctl --user -u container-web-edge.service -f`
+journalctl --user -u container-web.service -f
 ```
 (Pulsa Ctrl+C para salir).
 
@@ -127,7 +129,7 @@ journalctl --user -u container-web-edge.service -f`
 
 **[Dónde ejecutar]:** En **Nodo A**.
 
-### Crear red (Opcional, ya que VM lo hace)
+### Crear red (necesaria para que los contenedores se encuentren por nombre)
 ```bash
 podman network create mi-red
 ```
@@ -222,7 +224,7 @@ podman stop -a && podman rm -a
 
 ---
 
-## PARTE 4: Script de Automatización (`deploy.sh` y `clean.sh`)
+## PARTE 5: Script de Automatización (`deploy.sh` y `clean.sh`)
 
 **[Dónde ejecutar]:** En **Nodo B** (Para probar que el script levanta el stack entero de golpe de forma automática).
 

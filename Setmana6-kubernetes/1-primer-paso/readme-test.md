@@ -71,11 +71,11 @@ test-deployment-84c8bf58dd-vmdg9   1/1     Running   0          114s   10.42.0.8
 test-deployment-84c8bf58dd-wnmcm   1/1     Running   0          114s   10.42.0.7   desktop-105rpfe   <none>           <none>
 ```
 
-*Lo ideal es que veas que tus pods están repartidos entre `node-worker-a` y `node-worker-b`. Si todos se quedan en "Pending" o dan error, tenemos un problema de comunicación entre el Master y los hijos.*
+*Lo ideal es que los pods se repartan entre `node-a` y `node-b`. En la salida anterior, en cambio, los 3 pods se ejecutaron en el propio Master (`desktop-105rpfe`), porque por defecto el nodo de control de K3s también ejecuta cargas de trabajo. Por eso, en el manifiesto final del TFG (`worker-app.yaml`) se excluye explícitamente el Master mediante `nodeAffinity`. Si todos los pods se quedan en "Pending" o dan error, hay un problema de comunicación entre el Master y los Workers.*
 
 
 ## 4. **La prueba de fuego (Red externa):**
-Como configuramos un `NodePort` en el puerto `30080`, Kubernetes abre ese puerto mágicamente en **todas** las IPs de tus nodos (incluso en los que no tienen el pod ejecutándose).
+Como configuramos un `NodePort` en el puerto `30080`, Kubernetes abre ese puerto en **todas** las IPs de tus nodos (incluso en los que no tienen el pod ejecutándose).
 
 Desde tu ordenador, abre el navegador web y pon la IP de cualquiera de tus Workers con ese puerto. Por ejemplo:
 `[http://192.168.98.143:30080](http://192.168.98.143:30080)`
@@ -98,4 +98,4 @@ service "test-service" deleted from default namespace
 
 ---
 
-> **Nota de experto:** En producción real rara vez se usa `NodePort` porque te obliga a recordar puertos raros (como el 30080). Lo normal es usar dominios web (ej. `mi-tfg.local`) apuntando al puerto 80 estándar. La ventaja de K3s es que ya trae un gestor para esto instalado por defecto llamado **Traefik (Ingress Controller)**.
+> **Nota:** En producción real rara vez se usa `NodePort` porque te obliga a recordar puertos raros (como el 30080). Lo normal es usar dominios web (ej. `mi-tfg.local`) apuntando al puerto 80 estándar. La ventaja de K3s es que ya trae un gestor para esto instalado por defecto llamado **Traefik (Ingress Controller)**.

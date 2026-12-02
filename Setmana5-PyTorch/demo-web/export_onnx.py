@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Exporta el modelo CNN entrenado (best_model.pth) a ONNX para la demo web.
 
-Uso, desde la raíz del repositorio:
-    python3 demo/export_onnx.py
-    python3 demo/export_onnx.py --pth ruta/a/best_model.pth
+Uso:
+    cd Setmana5-PyTorch/demo-web
+    python3 export_onnx.py
+    python3 export_onnx.py --pth ruta/a/best_model.pth
 
-Genera demo/model.onnx, que la página demo/index.html ejecuta en el navegador.
+Genera model.onnx junto a este script; la página index.html lo ejecuta en el navegador.
 """
 import argparse
 import inspect

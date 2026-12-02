@@ -24,7 +24,7 @@ with open(CSV_PATH, 'r', encoding='utf-8') as f:
 
 # 2. Generar el documento Markdown
 md_content = "# Resultados Consolidados del Proyecto\n"
-md_content += "> **Nota:** Estas tablas representan la **media histórica total** de todas las ejecuciones almacenadas en el Data Lake (`resultados-globales.csv`).\n\n"
+md_content += "> **Nota:** Estas tablas muestran la media de las 10 sesiones de cada protocolo almacenadas en el *Data Lake* (`resultados_globales.csv`). En cada sesión, el cliente se ejecuta 2 veces y el MTTR es la media de los dos nodos. En K3s, el MTTR excluye los valores atípicos superiores a 10.000 ms (una sesión con gRPC-Protobuf y otra con ZeroMQ-MessagePack), que se analizan aparte en la comparativa final.\n\n"
 
 for proto, metricas in datos_por_protocolo.items():
     # ====================================================================
@@ -42,7 +42,7 @@ for proto, metricas in datos_por_protocolo.items():
             
     ejecuciones = len(metricas['T_deploy']) # Cuántas veces hemos probado este protocolo
     
-    md_content += f"## Protocolo: {proto} (Basado en {ejecuciones} tests históricos)\n"
+    md_content += f"## Protocolo: {proto} (Basado en {ejecuciones} sesiones)\n"
     md_content += "### Infraestructura\n"
     md_content += "| Métrica | Valor Promedio |\n|---|---|\n"
     md_content += f"| **T_deploy** | {medias['T_deploy']:.2f} s |\n"
@@ -57,7 +57,7 @@ for proto, metricas in datos_por_protocolo.items():
     md_content += f"| **Latencia RTT** | {medias['RTT']:.2f} ms |\n"
     md_content += f"| **T_Proc Worker** | {medias['T_Proc']:.2f} ms |\n"
     md_content += f"| **RAM Máxima** | {medias['RAM_Max']:.2f} MB |\n"
-    md_content += f"| **CPU Máxima** | {medias['CPU_Max']:.2f} % |\n"
+    md_content += f"| **CPU media (estrés)** | {medias['CPU_Max']:.2f} % |\n"
     md_content += f"| **Payload Red** | {medias['Payload_MB']:.2f} MB |\n\n"
     md_content += "---\n\n"
 

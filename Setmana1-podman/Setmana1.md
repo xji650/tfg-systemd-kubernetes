@@ -16,7 +16,7 @@ Instalar herramientas y ejecutar el primer contenedor
 
 # 2. Verificación contenedor hello-world (node-a y node-b)
 
-Ejecuta podman la imagen del dockerHub (`docker.io/library/hello-world`) con interacción en terminal (`-it`) y borrar (`-rm`) la imagen una vez acabado la verificacion.  
+Ejecuta podman la imagen del dockerHub (`docker.io/library/hello-world`) con interacción en terminal (`-it`) y eliminando el contenedor (`--rm`) al terminar la verificación.  
 
     podman run -it --rm docker.io/library/hello-world
 
@@ -101,7 +101,7 @@ Para entender cómo Podman gestiona las imágenes en el Edge, se ha analizado la
 
 * **UpperDir (Escritura):** Capa efímera donde se guardan los cambios realizados mientras el contenedor está activo.
 
-* **Importancia para el Prefetching:** Al hacer `podman pull` en el **Nodo B**, estamos descargando anticipadamente el **LowerDir**. Esto permite que el arranque tras un fallo sea casi instantáneo, ya que el grueso del software ya reside en el disco local del nodo de respaldo.
+* **Importancia en el Edge:** Si la imagen ya está en el disco local del nodo (por ejemplo, tras un `podman pull` o un `podman load`), sus capas de solo lectura (**LowerDir**) no hay que descargarlas de nuevo, de modo que arrancar o recrear el contenedor tras un fallo no depende de la red. Es el mismo principio del despliegue *Air-Gapped* que usa el TFG.
 
 -----
 
@@ -126,7 +126,7 @@ Nota: Se crea en ambos nodos para asegurar la simetría de la infraestructura, p
 
 - `-v web-data:/usr/share/nginx/html:Z`: Conecta el volumen de la VM con la ruta interna de Nginx. 
 
-- La `:Z` gestiona los permisos de seguridad (SELinux).
+- La `:Z` ajusta la etiqueta de seguridad de SELinux. En Ubuntu (que usa AppArmor) no tiene efecto, pero hace que el comando funcione igual en Fedora o RHEL.
     
 ## 2. Verificación de persistencia (Nodo A):
 

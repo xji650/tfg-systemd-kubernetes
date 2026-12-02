@@ -35,6 +35,8 @@ Para evitar actualizaciones automáticas que puedan romper la compatibilidad o l
 sudo apt-mark hold kubectl k3s podman conmon slirp4netns
 ```
 > **Nota:** Esto asegura que `apt upgrade` ignore estos componentes. Para revertir, usar `unhold` en lugar de `hold`.
+>
+> **Ojo:** K3s (y el `kubectl` que incluye) se instala con el script oficial, no con `apt`, así que `apt-mark hold` solo afecta a `podman`, `conmon` y `slirp4netns`. K3s no se actualiza solo salvo que se instale el *system-upgrade-controller*; para fijar una versión concreta en la instalación se puede usar la variable `INSTALL_K3S_VERSION`.
 
 ---
 
@@ -89,6 +91,6 @@ Deberia de salir el nodo **master** con `control-plane` y una lista con numeros 
 ```    
 NAME              STATUS   ROLES           AGE     VERSION
 desktop-master    Ready    control-plane   3h      v1.X.X+k3s1
-node-worker-a     Ready    <none>          2m      v1.X.X+k3s1
-node-worker-b     Ready    <none>          1m      v1.X.X+k3s1
+node-a            Ready    <none>          2m      v1.X.X+k3s1
+node-b            Ready    <none>          1m      v1.X.X+k3s1
 ```

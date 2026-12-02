@@ -1,7 +1,7 @@
 # Resultados Consolidados del Proyecto
-> **Nota:** Estas tablas representan la **media histórica total** de todas las ejecuciones almacenadas en el Data Lake (`resultados-globales.csv`).
+> **Nota:** Estas tablas muestran la media de las 10 sesiones de cada protocolo almacenadas en el *Data Lake* (`resultados_globales.csv`). En cada sesión, el cliente se ejecuta 2 veces y el MTTR es la media de los dos nodos.
 
-## Protocolo: 01-http-json (Basado en 10 tests históricos)
+## Protocolo: 01-http-json (Basado en 10 sesiones)
 ### Infraestructura
 | Métrica | Valor Promedio |
 |---|---|
@@ -18,12 +18,12 @@
 | **Latencia RTT** | 429.27 ms |
 | **T_Proc Worker** | 415.03 ms |
 | **RAM Máxima** | 328.96 MB |
-| **CPU Máxima** | 141.17 % |
+| **CPU media (estrés)** | 141.17 % |
 | **Payload Red** | 15.59 MB |
 
 ---
 
-## Protocolo: 02-grpc-protobuf (Basado en 10 tests históricos)
+## Protocolo: 02-grpc-protobuf (Basado en 10 sesiones)
 ### Infraestructura
 | Métrica | Valor Promedio |
 |---|---|
@@ -40,12 +40,12 @@
 | **Latencia RTT** | 223.89 ms |
 | **T_Proc Worker** | 200.66 ms |
 | **RAM Máxima** | 309.52 MB |
-| **CPU Máxima** | 196.66 % |
+| **CPU media (estrés)** | 196.66 % |
 | **Payload Red** | 2.99 MB |
 
 ---
 
-## Protocolo: 03-zeromq-protobuf (Basado en 10 tests históricos)
+## Protocolo: 03-zeromq-protobuf (Basado en 10 sesiones)
 ### Infraestructura
 | Métrica | Valor Promedio |
 |---|---|
@@ -62,12 +62,12 @@
 | **Latencia RTT** | 216.63 ms |
 | **T_Proc Worker** | 202.14 ms |
 | **RAM Máxima** | 277.22 MB |
-| **CPU Máxima** | 195.47 % |
+| **CPU media (estrés)** | 195.47 % |
 | **Payload Red** | 2.99 MB |
 
 ---
 
-## Protocolo: 04-zeromq-messagepack (Basado en 10 tests históricos)
+## Protocolo: 04-zeromq-messagepack (Basado en 10 sesiones)
 ### Infraestructura
 | Métrica | Valor Promedio |
 |---|---|
@@ -84,7 +84,7 @@
 | **Latencia RTT** | 215.61 ms |
 | **T_Proc Worker** | 199.55 ms |
 | **RAM Máxima** | 284.26 MB |
-| **CPU Máxima** | 196.59 % |
+| **CPU media (estrés)** | 196.59 % |
 | **Payload Red** | 2.99 MB |
 
 ---

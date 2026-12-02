@@ -9,7 +9,7 @@ graph LR
     subgraph Control_Node ["Màquina de Control (Master)"]
         Orchestrator[Orquestrador Ansible]:::master
         ImageArtifact[tmp/worker-mnist.tar]:::files
-        Manifest[deployment.yaml]:::files
+        Manifest[worker-app.yaml]:::files
         KubeAPI((K3s API Server)):::k8s
     end
 
