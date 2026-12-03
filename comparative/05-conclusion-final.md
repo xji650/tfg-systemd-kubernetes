@@ -61,7 +61,7 @@ Este valor **no se ha eliminado ni sustituido**. Se excluye del cálculo de los 
 
 | Métrica | Systemd (n = 10) | K3s (n = 10) |
 | --- | --- | --- |
-| Media | 452,09 ms | ≈ 27.483,55 ms |
+| Media | 452,09 ms | ≈ 27.483,61 ms |
 | Mínimo | 403,15 ms | 973,70 ms |
 | Máximo | 509,38 ms | 261.450 ms |
 
