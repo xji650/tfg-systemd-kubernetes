@@ -1,18 +1,6 @@
 - **> Inicio**
   - [Presentación del proyecto](README.md)
 
-- **> Conceptos y guías**
-  - [Configuración de los nodos (VM)](Setmana0-setup-mv/Setmana0.md)
-  - [Podman](Setmana1-podman/Setmana1.md)
-  - [Systemd (servicios legacy)](Setmana2-systemd-legacy/Setmana2.md)
-  - [Systemd (Quadlets)](Setmana3-systemd-quadlets/Semana3.md)
-  - [Protocolos de comunicación](Setmana4-protocolos-comunicacion/protocolos-comunicacion.md)
-  - [Formatos de serialización](Setmana4-protocolos-comunicacion/formato-envio-datos.md)
-  - [Modelo de IA (PyTorch)](Setmana5-PyTorch/ml-pytorch.md)
-  - [ >> Prueba carga de trabajo (demo CNN)](Setmana5-PyTorch/demo-web/demo.md)
-  - [Instalación de K3s](Setmana6-kubernetes/setup.md)
-  - [Primer despliegue en K3s](Setmana6-kubernetes/1-primer-paso/readme-test.md)
-
 - **> Arquitectura nativa (Systemd)**
   - [Visión general](systemd/readme.md)
   - [Infraestructura y benchmark](systemd/1-infrastructure/readme.md)
